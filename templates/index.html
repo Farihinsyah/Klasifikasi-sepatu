@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cek Kerapian Sepatu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080a1c;--kaca:rgba(255,255,255,.045);--kaca2:rgba(255,255,255,.075);--garis:rgba(255,255,255,.10);
+  --teks:#eef0ff;--redup:#9aa3c7;--indigo:#6c7cff;--violet:#a78bfa;--rapi:#34d399;--berantakan:#fb7185;--r:22px;
+  --judul:"Montserrat","Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--teks);background:var(--bg);font:15px/1.6 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 520px at 8% -8%,rgba(108,124,255,.28),transparent 60%),
+             radial-gradient(800px 520px at 100% 12%,rgba(167,139,250,.20),transparent 60%),
+             radial-gradient(700px 500px at 40% 110%,rgba(52,211,153,.10),transparent 60%)}
+main{max-width:1120px;margin:0 auto;padding:26px 20px 24px}
+h1,h2,h3{font-family:var(--judul);margin:0}
+/* ---- bilah atas ---- */
+.atas{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+.merek{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(140deg,var(--indigo),var(--violet));box-shadow:0 8px 24px rgba(108,124,255,.45)}
+.merek b{font-family:var(--judul);font-size:17px;letter-spacing:-.01em;display:block;line-height:1.15}
+.merek span{font-size:12.5px;color:var(--redup)}
+.tab{display:inline-flex;gap:2px;padding:5px;border-radius:999px;background:var(--kaca);border:1px solid var(--garis);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex-wrap:wrap}
+.tab button{border:0;background:none;color:var(--redup);font:600 14px var(--judul);padding:9px 18px;border-radius:999px;cursor:pointer;transition:color .2s,background .2s}
+.tab button:hover{color:var(--teks)}
+.tab button[aria-selected=true]{color:#fff;background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 6px 18px rgba(108,124,255,.4)}
+button:focus-visible,label:focus-visible,summary:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+.halaman[hidden]{display:none}
+.halaman{animation:masuk .35s ease}
+@keyframes masuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ---- judul halaman ---- */
+.hero{margin-bottom:26px;max-width:640px}
+.hero h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:800}
+.hero p{color:var(--redup);margin:12px 0 0;font-size:16px;max-width:52ch}
+/* ---- kaca ---- */
+.kaca{background:var(--kaca);border:1px solid var(--garis);border-radius:var(--r);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.isi{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.isi{grid-template-columns:1fr}}
+/* ---- panggung unggah ---- */
+.panggung{position:relative;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:#0a0d26;border:1px solid var(--garis);display:flex;align-items:center;justify-content:center;isolation:isolate}
+.panggung::before{content:"";position:absolute;inset:-30px;z-index:-1;background:var(--foto,none) center/cover;filter:blur(30px) brightness(.55) saturate(1.2);opacity:0;transition:opacity .5s}
+.panggung.ada::before{opacity:1}
+.panggung img{width:100%;height:100%;object-fit:contain;display:block}
+.sudut{position:absolute;width:26px;height:26px;border:2px solid var(--indigo);opacity:.85;pointer-events:none;border-radius:4px;transition:border-color .3s}
+.sudut.a{left:14px;top:14px;border-right:0;border-bottom:0}.sudut.b{right:14px;top:14px;border-left:0;border-bottom:0}
+.sudut.c{left:14px;bottom:14px;border-right:0;border-top:0}.sudut.d{right:14px;bottom:14px;border-left:0;border-top:0}
+.panggung.over{border-color:var(--violet);box-shadow:0 0 0 4px rgba(167,139,250,.25)}
+.kosong{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;cursor:pointer}
+.kosong .ikon{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--kaca2);border:1px solid var(--garis);margin-bottom:6px}
+.kosong b{font:700 19px var(--judul);letter-spacing:-.01em}
+.kosong span{color:var(--redup);font-size:13.5px}
+.pindai{position:absolute;inset:0;pointer-events:none;opacity:0}
+.panggung.scan .pindai{opacity:1}
+.pindai::before{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(180deg,transparent,rgba(108,124,255,.30),rgba(167,139,250,.65));border-bottom:2px solid #c4b5fd;box-shadow:0 8px 28px rgba(167,139,250,.8);animation:sapu 1.4s ease-in-out infinite}
+@keyframes sapu{0%{top:-90px}100%{top:100%}}
+.kontrol{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:12px 22px;font:700 14px var(--judul);cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 10px 26px rgba(108,124,255,.42);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(108,124,255,.55)}
+.info{color:var(--redup);font-size:13px;overflow-wrap:anywhere}
+.galat{color:var(--berantakan);font-size:14px;margin-top:10px}
+/* ---- hasil ---- */
+.hasil{padding:24px}
+.baris{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.gauge{position:relative;width:148px;height:148px;flex:none}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:11;stroke-linecap:round}
+.gauge .trek{stroke:rgba(255,255,255,.08)}
+.gauge .isi-g{stroke:var(--redup);stroke-dasharray:477.52;stroke-dashoffset:477.52;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1),stroke .4s;filter:drop-shadow(0 0 7px currentColor)}
+.gauge .tengah{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .tengah b{font:800 32px var(--judul);letter-spacing:-.03em;line-height:1}
+.gauge .tengah span{font-size:11.5px;color:var(--redup);margin-top:4px}
+.vonis{font:800 34px/1.05 var(--judul);letter-spacing:-.03em;margin:0 0 6px;transition:color .3s}
+.meter{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:22px 0 8px;background:rgba(255,255,255,.08)}
+.meter div{transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.meter .b{background:var(--berantakan)}.meter .r{background:var(--rapi)}
+.skala{display:flex;justify-content:space-between;font-size:13px}
+.skala span{display:flex;align-items:center;gap:7px;color:var(--redup)}.skala i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.skala b{color:var(--teks);font-weight:700}
+details{margin-top:18px;border-top:1px solid var(--garis);padding-top:14px}
+summary{cursor:pointer;font:600 14px var(--judul);color:var(--redup);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:var(--violet);font-size:18px;line-height:1}
+details[open] summary::after{content:"\2212"}
+.petak{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.petak div{background:var(--kaca);border:1px solid var(--garis);border-radius:12px;padding:8px 10px}
+.petak small{display:block;color:var(--redup);font-size:11.5px}.petak b{font-size:14px;font-variant-numeric:tabular-nums}
+.catatan{margin-top:20px;color:var(--redup);font-size:13px}
+/* ---- halaman informasi ---- */
+.baca{max-width:none}
+.kisi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.kisi>.penuh{grid-column:1/-1}
+@media(max-width:860px){.kisi{grid-template-columns:1fr}}
+.angka{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.angka div{padding:20px 22px}
+.angka b{display:block;font:800 34px/1.1 var(--judul);letter-spacing:-.03em;background:linear-gradient(135deg,#fff,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.angka span{font-size:13px;color:var(--redup)}
+@media(max-width:600px){.angka{grid-template-columns:1fr}}
+.bagian{padding:26px 28px}
+.bagian h2{font-size:20px;letter-spacing:-.02em;margin-bottom:12px}
+.bagian p{margin:0 0 10px;color:#d5d9f2}.bagian p:last-child{margin-bottom:0}
+.bagian b{color:#fff}
+.alir{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.alir div{flex:1 1 118px;background:var(--kaca2);border:1px solid var(--garis);border-radius:14px;padding:12px 12px;font-size:13px;color:var(--redup)}
+.alir div b{display:block;color:var(--teks);font:700 14px var(--judul);margin-bottom:2px}
+.alir div.puncak{background:linear-gradient(135deg,rgba(108,124,255,.28),rgba(167,139,250,.22));border-color:rgba(167,139,250,.5)}
+.alir em{align-self:center;color:var(--violet);font-style:normal}
+@media(max-width:700px){.alir em{display:none}}
+.fitur{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+@media(max-width:960px){.fitur{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.fitur{grid-template-columns:1fr}}
+.fitur div{background:var(--kaca);border:1px solid var(--garis);border-radius:14px;padding:12px 14px;font-size:13.5px;color:var(--redup)}
+.fitur b{display:block;color:var(--teks);font:700 14px var(--judul);margin-bottom:2px}
+.batang{display:grid;grid-template-columns:96px 1fr 56px;gap:12px;align-items:center;margin:10px 0}
+.batang .jalur{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.batang .jalur i{display:block;height:100%;border-radius:99px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.batang b{text-align:right;font-variant-numeric:tabular-nums}
+.alur{list-style:none;margin:6px 0 0;padding:0;position:relative}
+.alur{column-count:2;column-gap:40px}
+@media(max-width:760px){.alur{column-count:1}}
+.alur li{position:relative;padding:5px 0 14px 48px;color:#d5d9f2;break-inside:avoid}
+.alur li::before{counter-increment:l;content:counter(l);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--judul);background:#13173d;border:2px solid var(--indigo);color:#fff}
+.alur{counter-reset:l}
+.tag{display:inline-block;padding:5px 14px;border-radius:99px;font-size:13px;margin:0 8px 8px 0;background:var(--kaca2);border:1px solid var(--garis)}
+.tim{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:700px){.tim{grid-template-columns:1fr}}
+.orang{padding:22px;text-align:center;border-radius:18px;background:var(--kaca);border:1px solid var(--garis)}
+.avatar{width:62px;height:62px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font:800 20px var(--judul);background:linear-gradient(135deg,var(--indigo),var(--violet));box-shadow:0 8px 22px rgba(108,124,255,.4)}
+.orang b{display:block;font:700 15px/1.3 var(--judul)}
+.orang span{font-size:13px;color:var(--redup);font-variant-numeric:tabular-nums}
+.teknik{display:flex;align-items:center;gap:6px 24px;flex-wrap:wrap}
+.teknik h2{margin:0}.teknik .tag{margin:0 8px 0 0}
+.peringatan{border-left:3px solid var(--violet)}
+.kaki{margin-top:34px;padding-top:18px;border-top:1px solid var(--garis);color:var(--redup);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tabel{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.tabel th,.tabel td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--garis);vertical-align:top}
+.tabel th{color:var(--redup);font-weight:600;font-size:12.5px;white-space:nowrap}
+.tabel td:first-child{font-weight:600;white-space:nowrap}
+.tabel tbody tr:last-child td{border-bottom:0}
+.tabel th.n,.tabel td.n{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabel .grup td{background:rgba(108,124,255,.10);color:#c9d0ff;font:700 12.5px var(--judul);padding:7px 12px}
+.gulir{overflow-x:auto;margin:10px -4px 0;padding:0 4px}
+.mat td.n{border-bottom:2px solid var(--bg);border-right:2px solid var(--bg)}
+.mat td.terbaik{outline:2px solid var(--rapi);outline-offset:-2px;border-radius:8px;font-weight:800;color:#fff}
+.dua{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:center}
+@media(max-width:800px){.dua{grid-template-columns:1fr;gap:18px}}
+.lipat{display:grid;grid-template-columns:auto repeat(5,1fr);gap:6px;align-items:center;font-size:12px;color:var(--redup)}
+.lipat i{height:26px;border-radius:7px;background:rgba(108,124,255,.30);border:1px solid var(--garis)}
+.lipat i.uji{background:linear-gradient(135deg,var(--violet),var(--indigo));border-color:transparent}
+.legenda{display:flex;gap:18px;margin-top:12px;font-size:12.5px;color:var(--redup);flex-wrap:wrap}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:rgba(108,124,255,.45)}
+.legenda i.uji{background:var(--violet)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:13px;margin-top:14px;text-align:center}
+.cm .h{color:var(--redup);font-size:12px;align-self:end;padding-bottom:2px}
+.cm .b{color:var(--redup);text-align:right;align-self:center;padding-right:8px;font-size:12.5px}
+.cm .s{padding:16px 6px;border-radius:14px;border:1px solid var(--garis);font:800 24px var(--judul);font-variant-numeric:tabular-nums}
+.cm .s small{display:block;font:500 11.5px "Segoe UI",sans-serif;color:var(--redup);margin-top:2px}
+.cm .ok{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4)}
+.cm .no{background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.35)}
+.poin{margin:10px 0 0;padding-left:20px;color:#d5d9f2}.poin li{margin:7px 0}
+/* ================= PEMBARUAN TAMPILAN ================= */
+:root{--bg:#05060f;--teks:#f1f3ff;--redup:#98a0c4;--indigo:#6d7cff;--violet:#b194ff;--cyan:#5eead4;
+  --garis:rgba(255,255,255,.085);--judul:"Sora","Segoe UI Variable","Segoe UI",system-ui,sans-serif;--r:24px;
+  --kartu:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
+  --bayang:0 1px 0 rgba(255,255,255,.07) inset,0 24px 60px -28px rgba(0,0,0,.75)}
+body{font-family:"Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;letter-spacing:-.003em;background:var(--bg)}
+body::before{background:
+  radial-gradient(760px 480px at 6% -10%,rgba(109,124,255,.34),transparent 62%),
+  radial-gradient(680px 460px at 96% 4%,rgba(177,148,255,.24),transparent 62%),
+  radial-gradient(640px 420px at 50% 112%,rgba(94,234,212,.12),transparent 62%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000 20%,transparent 75%)}
+::selection{background:rgba(109,124,255,.45)}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:10px}
+main{max-width:1160px;padding-top:0}
+/* bilah atas */
+.atas{position:sticky;top:0;z-index:20;margin:0 -20px 36px;padding:14px 20px}
+.atas::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:linear-gradient(180deg,rgba(5,6,15,.9),rgba(5,6,15,.6));
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--garis)}
+.logo{border-radius:14px;background:linear-gradient(145deg,#7f8cff,#b194ff);box-shadow:0 10px 28px -6px rgba(109,124,255,.7),0 1px 0 rgba(255,255,255,.4) inset}
+.merek b{font-weight:700}
+.tab{padding:4px;background:rgba(255,255,255,.04);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.tab button{font:600 13.5px var(--judul);padding:9px 18px;transition:color .2s,background .25s,box-shadow .25s}
+.tab button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tab button[aria-selected=true]{background:linear-gradient(135deg,#6d7cff,#9c86ff);box-shadow:0 8px 22px -6px rgba(109,124,255,.75),0 1px 0 rgba(255,255,255,.35) inset}
+/* judul halaman */
+.hero{max-width:760px;margin-bottom:34px}
+.hero h1{font-size:clamp(32px,5.4vw,56px);line-height:1.04;letter-spacing:-.04em;font-weight:800;
+  background:linear-gradient(180deg,#fff 30%,#b7bffc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:17px;line-height:1.65;max-width:56ch}
+/* kartu */
+.kaca{background:var(--kartu);border:1px solid var(--garis);box-shadow:var(--bayang);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);transition:border-color .3s,transform .3s}
+.bagian{padding:30px 32px}
+.bagian:hover{border-color:rgba(177,148,255,.28)}
+.bagian h2{font-size:21px;font-weight:700;letter-spacing:-.025em;margin-bottom:14px}
+.bagian p,.bagian li{line-height:1.7}
+.baca .kisi{gap:20px}
+/* angka ringkas */
+.angka{gap:16px;margin-bottom:22px}
+.angka div{position:relative;padding:24px 26px;overflow:hidden}
+.angka div::before{content:"";position:absolute;left:26px;top:0;width:44px;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--indigo),var(--cyan))}
+.angka b{font-size:42px;margin:6px 0 4px;background:linear-gradient(135deg,#fff 20%,var(--violet));-webkit-background-clip:text;background-clip:text}
+.angka span{font-size:13.5px}
+/* alur prediksi */
+.alir{gap:10px;margin-top:10px}
+.alir div{border-radius:16px;padding:16px;background:rgba(255,255,255,.04);transition:transform .25s,border-color .25s}
+.alir div:hover{transform:translateY(-3px);border-color:rgba(177,148,255,.4)}
+.alir div.puncak{background:linear-gradient(145deg,rgba(109,124,255,.34),rgba(177,148,255,.2));border-color:rgba(177,148,255,.55);box-shadow:0 14px 40px -14px rgba(109,124,255,.8)}
+.alir em{font-size:22px;opacity:.7}
+/* tahapan bernomor */
+.alur{column-gap:48px}
+.alur li{padding:6px 0 18px 54px;line-height:1.65}
+.alur li::before{width:36px;height:36px;border:0;font-size:14px;background:linear-gradient(135deg,#6d7cff,#a98cff);color:#fff;box-shadow:0 8px 20px -6px rgba(109,124,255,.8),0 1px 0 rgba(255,255,255,.35) inset}
+.alur li b{color:#fff}
+/* tabel */
+.gulir{border:1px solid var(--garis);border-radius:16px;margin:14px 0 0;padding:0;background:rgba(0,0,0,.18)}
+.tabel th{padding:12px 14px;background:rgba(255,255,255,.04);font-size:12px;letter-spacing:.01em}
+.tabel td{padding:11px 14px}
+.tabel tbody tr:not(.grup):hover td{background:rgba(255,255,255,.035)}
+.tabel .grup td{background:linear-gradient(90deg,rgba(109,124,255,.2),rgba(109,124,255,.04));color:#d5dbff;padding:9px 14px}
+.mat td.n{border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+.mat td.terbaik{outline:2px solid var(--rapi);box-shadow:0 0 22px -2px rgba(52,211,153,.55)}
+/* putaran CV dan confusion matrix */
+.lipat i{height:28px;border-radius:8px}
+.lipat i.uji{box-shadow:0 6px 16px -4px rgba(109,124,255,.8)}
+.cm .s{border-radius:16px;padding:20px 6px;font-size:28px}
+.cm .ok{box-shadow:0 12px 30px -16px rgba(52,211,153,.7)}
+/* bar kinerja */
+.batang .jalur{height:14px;background:rgba(255,255,255,.07)}
+.batang .jalur i{box-shadow:0 0 18px -2px currentColor}
+.tag{padding:6px 15px;background:rgba(255,255,255,.05);font-weight:500}
+.peringatan{border-left:0;position:relative}
+.peringatan::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:linear-gradient(var(--violet),var(--indigo))}
+/* unggah dan hasil */
+.panggung{border-radius:var(--r);background:linear-gradient(160deg,#0b0e28,#080a1d);box-shadow:var(--bayang)}
+.kosong .ikon{width:72px;height:72px;border-radius:22px;background:linear-gradient(145deg,rgba(109,124,255,.25),rgba(177,148,255,.12));border-color:rgba(177,148,255,.35);box-shadow:0 14px 34px -12px rgba(109,124,255,.7)}
+.kosong b{font-size:21px}
+.btn{border-radius:14px;background:linear-gradient(135deg,#6d7cff,#9c86ff);box-shadow:0 12px 28px -10px rgba(109,124,255,.85),0 1px 0 rgba(255,255,255,.35) inset;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 18px 36px -10px rgba(109,124,255,.95),0 1px 0 rgba(255,255,255,.4) inset}
+.hasil{padding:28px;border-radius:var(--r)}
+.gauge .tengah b{font-size:34px}
+.petak div{border-radius:14px;background:rgba(255,255,255,.035)}
+.orang{border-radius:20px;background:var(--kartu);box-shadow:var(--bayang);transition:transform .3s}
+.orang:hover{transform:translateY(-4px)}
+.kaki{margin-top:44px;padding-top:22px}
+@media(max-width:700px){.atas{margin-bottom:26px}.bagian{padding:24px 20px}.angka b{font-size:34px}.hero p{font-size:15.5px}}
+/* ================= ANIMASI DAN EFEK SCROLL ================= */
+html{scroll-behavior:smooth}
+#progres{position:fixed;left:0;top:0;width:100%;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#6d7cff,#b194ff,#5eead4);box-shadow:0 0 14px rgba(109,124,255,.9);pointer-events:none}
+body::before{inset:-12% 0;transform:translate3d(0,calc(var(--sy,0) * -.14px),0);will-change:transform}
+body::after{background-position:0 calc(var(--sy,0) * -.3px)}
+/* bilah atas mengecil saat digulir */
+.atas{transition:padding .35s,box-shadow .35s}
+.atas.kecil{padding-top:8px;padding-bottom:8px;box-shadow:0 12px 34px -16px rgba(0,0,0,.8)}
+.atas .logo{transition:transform .35s}.atas.kecil .logo{transform:scale(.86)}
+/* penanda tab yang meluncur */
+.tab{position:relative}
+.tab button{position:relative;z-index:1}
+.tab button[aria-selected=true]{background:transparent;box-shadow:none}
+.tab .geser{position:absolute;z-index:0;top:4px;bottom:4px;left:0;border-radius:999px;background:linear-gradient(135deg,#6d7cff,#9c86ff);box-shadow:0 8px 22px -6px rgba(109,124,255,.75),0 1px 0 rgba(255,255,255,.35) inset;transition:transform .5s cubic-bezier(.3,1.25,.4,1),width .5s cubic-bezier(.3,1.25,.4,1)}
+/* judul halaman muncul bertahap */
+@keyframes naik{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.halaman:not([hidden]) .hero h1{animation:naik .8s cubic-bezier(.2,.7,.2,1) both}
+.halaman:not([hidden]) .hero p{animation:naik .8s .14s cubic-bezier(.2,.7,.2,1) both}
+/* muncul saat digulir */
+.js .rv{opacity:0;transform:translateY(30px) scale(.985);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 80ms)}
+.js .rv.in{opacity:1;transform:none}
+.bagian h2::after{content:"";display:block;height:3px;width:36px;margin-top:9px;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#5eead4);transition:width .9s .35s cubic-bezier(.2,.8,.2,1)}
+.js .bagian.rv:not(.in) h2::after{width:0}
+/* cahaya mengikuti kursor */
+.kaca{position:relative}
+.kaca::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(177,148,255,.15),transparent 55%)}
+.kaca:hover::after{opacity:1}
+/* hidup: area unggah, ikon, tombol, alur */
+@keyframes melayang{50%{transform:translateY(-8px)}}
+@keyframes napas{50%{box-shadow:0 0 0 1px rgba(177,148,255,.4),0 0 56px -8px rgba(109,124,255,.6)}}
+@keyframes denyut{50%{box-shadow:0 14px 54px -8px rgba(109,124,255,1)}}
+@keyframes geserkanan{50%{transform:translateX(5px);opacity:1}}
+@keyframes sudutnyala{50%{opacity:.35}}
+.kosong .ikon{animation:melayang 3.8s ease-in-out infinite}
+.panggung:not(.ada){animation:napas 4.2s ease-in-out infinite}
+.panggung:not(.ada) .sudut{animation:sudutnyala 2.8s ease-in-out infinite}
+.alir div.puncak{animation:denyut 3.2s ease-in-out infinite}
+.alir em{animation:geserkanan 1.8s ease-in-out infinite}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-90%;width:60%;transform:skewX(-20deg);background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transition:left .75s}
+.btn:hover::after{left:140%}
+/* sel matriks muncul satu per satu */
+@keyframes muncul{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+.js .mat:not(.siap) td.n{opacity:0}
+.mat.siap td.n{animation:muncul .55s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--d,0) * 38ms)}
+.lipat.siap i{animation:muncul .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--d,0) * 30ms)}
+.js .lipat:not(.siap) i{opacity:0}
+/* tombol kembali ke atas */
+#keatas{position:fixed;right:22px;bottom:22px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--garis);cursor:pointer;color:#fff;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(109,124,255,.85),rgba(156,134,255,.85));box-shadow:0 14px 30px -10px rgba(109,124,255,.9);opacity:0;transform:translateY(16px) scale(.8);pointer-events:none;transition:opacity .35s,transform .35s}
+#keatas.tampil{opacity:1;transform:none;pointer-events:auto}
+#keatas:hover{transform:translateY(-3px)}
+/* ================= OBJEK MENGAMBANG DI LATAR ================= */
+#melayang{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#melayang .ob{position:absolute;display:block;aspect-ratio:1;transform:translate3d(0,calc(var(--sy,0) * var(--k,.05) * -1px),0)}
+#melayang svg{width:100%;height:100%;display:block;fill:rgba(170,180,220,.035);stroke:rgba(176,186,224,.2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible;
+  transform:rotate(var(--r,0deg));animation:apung var(--t,18s) ease-in-out var(--dl,0s) infinite;filter:drop-shadow(0 0 14px rgba(125,135,210,.16))}
+@keyframes apung{0%,100%{transform:translate(0,0) rotate(var(--r,0deg))}50%{transform:translate(var(--dx,14px),var(--dy,-24px)) rotate(calc(var(--r,0deg) + 9deg))}}
+@media(max-width:760px){ #melayang .ob.sm{display:none}#melayang .ob{width:calc(var(--w,100px) * .7)}#melayang svg{stroke:rgba(176,186,224,.16)}}
+
+/* ================= PENYESUAIAN UKURAN ================= */
+body{font-size:16px;line-height:1.65}
+.merek b{font-size:16px}
+.merek span{font-size:12.5px}
+.tab button{font-size:13px;padding:8px 16px}
+.hero{max-width:680px;margin-bottom:26px}
+.hero h1{font-size:clamp(26px,3.8vw,40px);line-height:1.12;letter-spacing:-.03em;font-weight:700}
+.hero p{font-size:16px;line-height:1.6;max-width:58ch}
+.bagian{padding:24px 26px}
+.bagian h2{font-size:18px;font-weight:700;margin-bottom:10px}
+.bagian h2::after{margin-top:7px;width:30px}
+.bagian p,.bagian li{font-size:15px;line-height:1.7}
+.info{font-size:13.5px}
+.catatan{font-size:13.5px}
+.angka div{padding:18px 22px}
+.angka b{font-size:32px}
+.angka span{font-size:13.5px}
+.alir div{font-size:13.5px;padding:13px 14px}
+.alir div b{font-size:14px}
+.fitur div,.tag{font-size:13.5px}
+.tabel{font-size:14px}
+.tabel th{font-size:12.5px}
+.cm .s{font-size:24px;padding:16px 6px}
+.orang b{font-size:15px}
+.kosong b{font-size:18px}
+.kosong span{font-size:13.5px}
+.vonis{font-size:28px}
+.gauge .tengah b{font-size:28px}
+.btn{font-size:14px;padding:11px 20px}
+.isi{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panggung{aspect-ratio:auto;height:clamp(240px,34vw,340px)}
+.kosong{padding:18px}
+.kosong .ikon{width:56px;height:56px;border-radius:18px}
+.sudut{width:20px;height:20px}
+.sudut.a,.sudut.b{top:12px}.sudut.c,.sudut.d{bottom:12px}
+.sudut.a,.sudut.c{left:12px}.sudut.b,.sudut.d{right:12px}
+.hasil{padding:22px}
+.gauge{width:124px;height:124px}
+@media(max-width:860px){
+  .isi{grid-template-columns:1fr}
+  .panggung{height:clamp(220px,60vw,300px)}
+}
+/* ---- Ikon latar: lebih kecil dan lebih kalem ---- */
+#melayang .ob{display:grid;place-items:center;filter:none!important}
+#melayang svg{width:38%;height:38%;filter:none;fill:rgba(170,180,220,.03);stroke:rgba(176,186,224,.22);stroke-width:1.6}
+@media(max-width:760px){
+  #melayang .ob{width:calc(var(--w,100px) * .8)}
+}
+/* ---- Gradient latar sampai ujung bawah halaman ---- */
+body::before{
+  inset:-12% 0 -60% 0;
+  transform:translate3d(0,max(calc(var(--sy,0) * -.14px),-420px),0);
+  background:
+    radial-gradient(760px 480px at 6% 8%,rgba(109,124,255,.34),transparent 62%),
+    radial-gradient(680px 460px at 96% 12%,rgba(177,148,255,.24),transparent 62%),
+    radial-gradient(900px 560px at 50% 100%,rgba(94,234,212,.12),transparent 66%)}
+/* ================= LAYAR LOADING (3 DETIK) ================= */
+#loader{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;
+  background:
+    radial-gradient(620px 420px at 20% 0%,rgba(109,124,255,.30),transparent 62%),
+    radial-gradient(560px 400px at 90% 100%,rgba(177,148,255,.20),transparent 62%),
+    #05060f;
+  transition:opacity .55s ease,visibility .55s ease}
+#loader.selesai{opacity:0;visibility:hidden}
+.ld-logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#7f8cff,#b194ff);
+  box-shadow:0 16px 40px -10px rgba(109,124,255,.8),0 1px 0 rgba(255,255,255,.4) inset;animation:ld-napas 1.6s ease-in-out infinite}
+@keyframes ld-napas{50%{transform:scale(1.08);box-shadow:0 20px 54px -8px rgba(109,124,255,1),0 1px 0 rgba(255,255,255,.4) inset}}
+.ld-judul{font:700 20px var(--judul);letter-spacing:-.02em;color:var(--teks)}
+.ld-bar{width:min(300px,72vw);height:6px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
+.ld-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#6d7cff,#b194ff,#5eead4);box-shadow:0 0 14px rgba(109,124,255,.8)}
+.ld-teks{display:flex;gap:10px;align-items:baseline;font-size:13.5px;color:var(--redup);font-variant-numeric:tabular-nums}
+.ld-teks b{color:var(--teks);font:700 14px var(--judul);min-width:3.2ch;text-align:right}
+body.memuat{overflow:hidden}
+body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
+
+/* ================= ANALISIS VISUAL FOTO ================= */
+.visual{margin-top:22px;padding:24px 26px}
+.visual[hidden]{display:none}
+.visual h2{font-size:18px;margin-bottom:4px}
+.visual>p{margin:0 0 16px;color:var(--redup);font-size:13.5px}
+.vis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.vis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.vis{grid-template-columns:1fr}}
+.vp{background:rgba(255,255,255,.03);border:1px solid var(--garis);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;animation:naik .6s cubic-bezier(.2,.7,.2,1) both}
+.vp:nth-child(2){animation-delay:.08s}.vp:nth-child(3){animation-delay:.16s}.vp:nth-child(4){animation-delay:.24s}
+.vp b{font:700 14px var(--judul);text-align:center}
+.vk{height:190px;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.25)}
+.vk img,.vk canvas{max-width:100%;max-height:100%;display:block;object-fit:contain}
+.vk canvas{image-rendering:pixelated;height:100%;aspect-ratio:1}
+.vk svg{width:100%;height:100%;display:block}
+.vk svg text{fill:var(--redup);font:12.5px "Inter","Segoe UI",sans-serif}
+.vp small{color:var(--redup);font-size:12.5px;line-height:1.5;text-align:center}
+.legendah{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--redup)}
+.legendah span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.legendah i{width:10px;height:3px;border-radius:2px;display:inline-block}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- halaman Kamera ---- */
+.kamera{position:relative;height:clamp(240px,34vw,340px);border-radius:var(--r);overflow:hidden;background:#0a0d26;border:3px solid var(--garis);isolation:isolate;transition:border-color .25s}
+.kamera video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.k-kosong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--redup);font-size:14px}
+.k-kosong[hidden],.k-lencana[hidden]{display:none}
+.k-lencana{position:absolute;left:12px;top:12px;display:flex;align-items:baseline;gap:10px;padding:8px 16px;border-radius:12px;background:rgba(5,6,15,.74);border:2px solid currentColor;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.k-lencana b{font:800 clamp(20px,4vw,30px) var(--judul);letter-spacing:.04em}
+.k-lencana span{font-size:14px;color:#fff;opacity:.88}
+@media(max-width:860px){.kamera{height:clamp(220px,60vw,300px)}}
+
+/* ---- notifikasi suara ---- */
+.suara{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--redup);cursor:pointer}
+.suara input{accent-color:var(--rapi);width:16px;height:16px;cursor:pointer}
+</style>
+<noscript><style>#loader{display:none}body.memuat{overflow:auto}body.memuat .hero h1,body.memuat .hero p{opacity:1}</style></noscript>
+</head>
+<body class="memuat">
+<audio id="suara-rapikan" src="{{ url_for('static', filename='rapikan.mp3') }}" preload="auto"></audio>
+
+<!-- ===== Layar loading ===== -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="ld-logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="none"/></svg></div>
+  <div class="ld-judul">Cek Kerapian Sepatu</div>
+  <div class="ld-bar" aria-hidden="true"><i id="ld-isi"></i></div>
+  <div class="ld-teks"><span id="ld-ket">Menyiapkan model</span><b id="ld-persen">0%</b></div>
+</div>
+<script>
+/* Loading selalu tampil 3 detik setiap halaman dibuka atau dimuat ulang */
+(function(){
+  var DURASI=3000, mulai=performance.now(),
+      isi=document.getElementById('ld-isi'), pct=document.getElementById('ld-persen'),
+      ket=document.getElementById('ld-ket'), ld=document.getElementById('loader');
+  var tahap=[[0,'Menyiapkan model'],[35,'Memuat tampilan'],[70,'Hampir selesai'],[100,'Siap']];
+  function langkah(t){
+    var p=Math.min(1,(t-mulai)/DURASI), e=1-Math.pow(1-p,2.2), n=Math.round(e*100);
+    isi.style.width=n+'%'; pct.textContent=n+'%';
+    for(var i=tahap.length-1;i>=0;i--){ if(n>=tahap[i][0]){ ket.textContent=tahap[i][1]; break; } }
+    if(p<1){ requestAnimationFrame(langkah); } else { selesai(); }
+  }
+  function selesai(){
+    ld.classList.add('selesai');
+    document.body.classList.remove('memuat');
+    setTimeout(function(){ if(ld.parentNode) ld.parentNode.removeChild(ld); },700);
+  }
+  requestAnimationFrame(langkah);
+})();
+</script>
+
+<div id="melayang" aria-hidden="true"><i class="ob" style="left:58%;top:15%;width:190px;--k:0.06;"><svg viewBox="0 0 64 64" style="--r:-14deg;--t:19s;--dl:0s;--dx:16px;--dy:-22px"><path d="M5 47V37c0-2 1-3 3-3h5l7-13 8 4c3 2 7 3 11 3h8c6 0 12 4 14 11v8"/><path d="M4 47h56v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M27 24l-3 6M33 27l-3 6M39 29l-3 6"/></svg></i><i class="ob" style="left:83%;top:9%;width:112px;--k:0.04;"><svg viewBox="0 0 64 64" style="--r:9deg;--t:22s;--dl:-6s;--dx:-16px;--dy:-28px"><rect x="5" y="18" width="54" height="36" rx="7"/><circle cx="32" cy="36" r="11"/><circle cx="32" cy="36" r="4"/><path d="M22 18l4-8h12l4 8"/><circle cx="51" cy="26" r="1.5"/></svg></i><i class="ob sm" style="left:3%;top:53%;width:132px;--k:0.05;"><svg viewBox="0 0 64 64" style="--r:6deg;--t:21s;--dl:-9s;--dx:-16px;--dy:-22px"><path d="M8 8v48h48"/><circle cx="20" cy="22" r="3"/><circle cx="27" cy="30" r="3"/><circle cx="18" cy="34" r="3"/><circle cx="26" cy="20" r="3"/><circle cx="42" cy="42" r="3"/><circle cx="50" cy="34" r="3"/><circle cx="46" cy="50" r="3"/><circle cx="37" cy="36" r="3"/><path d="M14 54L54 12" stroke-dasharray="3 5"/></svg></i><i class="ob" style="left:75%;top:77%;width:104px;--k:0.08;"><svg viewBox="0 0 64 64" style="--r:12deg;--t:18s;--dl:-5s;--dx:16px;--dy:-28px"><circle cx="32" cy="32" r="24"/><path d="M21 33l8 8 15-17"/></svg></i><i class="ob" style="left:19%;top:79%;width:112px;--k:0.06;"><svg viewBox="0 0 64 64" style="--r:-10deg;--t:23s;--dl:-8s;--dx:-16px;--dy:-28px"><circle cx="12" cy="16" r="5"/><circle cx="12" cy="48" r="5"/><circle cx="32" cy="32" r="6"/><circle cx="52" cy="18" r="5"/><circle cx="52" cy="46" r="5"/><path d="M16 18l12 11M16 46l12-11M37 29l10-8M37 35l10 8"/></svg></i><i class="ob sm" style="left:89%;top:45%;width:124px;--k:0.07;"><svg viewBox="0 0 64 64" style="--r:-8deg;--t:24s;--dl:-3s;--dx:16px;--dy:-34px"><rect x="5" y="9" width="54" height="46" rx="7"/><circle cx="22" cy="25" r="5"/><path d="M5 45l15-14 12 11 9-8 18 14"/></svg></i><i class="ob sm" style="left:37%;top:83%;width:148px;--k:0.05;filter:blur(1.5px);"><svg viewBox="0 0 64 64" style="--r:16deg;--t:25s;--dl:-11s;--dx:-16px;--dy:-34px"><path d="M5 47V37c0-2 1-3 3-3h5l7-13 8 4c3 2 7 3 11 3h8c6 0 12 4 14 11v8"/><path d="M4 47h56v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M27 24l-3 6M33 27l-3 6M39 29l-3 6"/></svg></i><i class="ob sm" style="left:51%;top:5%;width:86px;--k:0.03;filter:blur(2px);"><svg viewBox="0 0 64 64" style="--r:-6deg;--t:17s;--dl:-2s;--dx:16px;--dy:-22px"><path d="M6 56h52"/><rect x="10" y="34" width="8" height="22" rx="2"/><rect x="23" y="18" width="8" height="38" rx="2"/><rect x="36" y="28" width="8" height="28" rx="2"/><rect x="49" y="10" width="8" height="46" rx="2"/></svg></i><i class="ob sm" style="left:61%;top:37%;width:82px;--k:0.09;filter:blur(2.5px);"><svg viewBox="0 0 64 64" style="--r:15deg;--t:20s;--dl:-4s;--dx:16px;--dy:-34px"><rect x="6" y="6" width="16" height="16" rx="3"/><rect x="24" y="6" width="16" height="16" rx="3"/><rect x="42" y="6" width="16" height="16" rx="3"/><rect x="6" y="24" width="16" height="16" rx="3"/><rect x="24" y="24" width="16" height="16" rx="3"/><rect x="42" y="24" width="16" height="16" rx="3"/><rect x="6" y="42" width="16" height="16" rx="3"/><rect x="24" y="42" width="16" height="16" rx="3"/><rect x="42" y="42" width="16" height="16" rx="3"/></svg></i><i class="ob sm" style="left:27%;top:28%;width:78px;--k:0.03;filter:blur(2px);"><svg viewBox="0 0 64 64" style="--r:-16deg;--t:16s;--dl:-7s;--dx:-16px;--dy:-22px"><circle cx="27" cy="27" r="17"/><path d="M39 39l17 17M20 27h14M27 20v14"/></svg></i><i class="ob" style="left:93%;top:85%;width:38px;--k:0.1;"><svg viewBox="0 0 64 64" style="--r:0deg;--t:14s;--dl:-1s;--dx:16px;--dy:-28px"><path d="M32 8v48M8 32h48"/></svg></i><i class="ob sm" style="left:47%;top:61%;width:32px;--k:0.04;filter:blur(1px);"><svg viewBox="0 0 64 64" style="--r:0deg;--t:15s;--dl:-10s;--dx:-16px;--dy:-34px"><path d="M32 8v48M8 32h48"/></svg></i></div>
+<main>
+<div class="atas">
+  <div class="merek">
+    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="none"/></svg></div>
+    <div><b>Cek Kerapian Sepatu</b><span>Klasifikasi foto berbasis warna dan tekstur</span></div>
+  </div>
+  <div class="tab" role="tablist" aria-label="Halaman">
+    <button role="tab" data-h="tes" aria-selected="true">Tes gambar</button>
+    <button role="tab" data-h="kamera" aria-selected="false">Kamera</button>
+    <button role="tab" data-h="model" aria-selected="false">Tentang model</button>
+    <button role="tab" data-h="project" aria-selected="false">Tentang project</button>
+  </div>
+</div>
+
+<!-- ===== Tes gambar ===== -->
+<div class="halaman" id="h-tes">
+  <div class="hero">
+    <h1>Rapi atau berantakan? Biar model yang menilai.</h1>
+    <p>Unggah satu foto sepatu. Sistem membaca warna dan teksturnya, lalu memperkirakan kondisinya dalam hitungan detik.</p>
+  </div>
+  <div class="isi">
+    <section>
+      <div class="panggung" id="panggung">
+        <i class="sudut a"></i><i class="sudut b"></i><i class="sudut c"></i><i class="sudut d"></i>
+        <div class="pindai"></div>
+        <label class="kosong" for="berkas" tabindex="0">
+          <span class="ikon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+          <b>Letakkan foto sepatu di sini</b>
+          <span>Klik, seret, atau tempel (Ctrl+V). JPG, PNG, BMP, WEBP, maksimal 15 MB.</span>
+        </label>
+      </div>
+      <input id="berkas" type="file" accept="image/*" hidden>
+      <div class="kontrol"><label class="btn" for="berkas" tabindex="0">Pilih foto</label><span class="info" id="nama"></span></div>
+      <div class="galat" id="galat" role="alert"></div>
+      <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
+    </section>
+    <section class="kaca hasil" aria-live="polite">
+      <div class="info" id="keterangan">Hasil akan tampil di sini setelah foto dipilih.</div>
+      <div class="baris" style="margin-top:14px">
+        <div class="gauge">
+          <svg viewBox="0 0 176 176" aria-hidden="true"><circle class="trek" cx="88" cy="88" r="76"/><circle class="isi-g" id="cincin" cx="88" cy="88" r="76"/></svg>
+          <div class="tengah"><b id="persen">-</b><span>keyakinan</span></div>
+        </div>
+        <div style="flex:1;min-width:150px">
+          <div class="info">Sepatu pada foto ini</div>
+          <div class="vonis" id="vonis" style="color:var(--redup)">Belum ada</div>
+        </div>
+      </div>
+      <div class="meter" aria-hidden="true"><div class="b" id="mb" style="width:50%"></div><div class="r" id="mr" style="width:50%"></div></div>
+      <div class="skala">
+        <span><i style="background:var(--berantakan)"></i>Berantakan <b id="tb">-</b></span>
+        <span><i style="background:var(--rapi)"></i>Rapi <b id="tr">-</b></span>
+      </div>
+      <details><summary>Nilai fitur</summary><div class="petak" id="fitur"></div></details>
+    </section>
+  </div>
+  <section class="kaca visual" id="visual" hidden aria-live="polite">
+    <h2>Analisis visual foto</h2>
+    <p>Empat tampilan ini menunjukkan bagaimana foto Anda diubah menjadi angka sebelum dinilai model.</p>
+    <div class="vis">
+      <figure class="vp" style="margin:0"><b>Foto RGB</b><div class="vk"><img id="v-rgb" alt="Foto RGB"></div><small>Foto setelah diperkecil (maks. 512 px).</small></figure>
+      <figure class="vp" style="margin:0"><b>Greyscale</b><div class="vk"><img id="v-abu" alt="Foto greyscale"></div><small>Bahan untuk menghitung 5 fitur tekstur.</small></figure>
+      <figure class="vp" style="margin:0"><b>Histogram per channel</b><div class="vk"><svg id="v-hist" viewBox="0 0 300 190" role="img" aria-label="Histogram per channel"></svg></div><div class="legendah" id="v-leg"></div></figure>
+      <figure class="vp" style="margin:0"><b>GLCM (skala log)</b><div class="vk"><canvas id="v-glcm" width="32" height="32" aria-label="Matriks GLCM"></canvas></div><small>Pasangan level abu-abu bertetangga; garis diagonal terang berarti piksel di dekatnya mirip.</small></figure>
+    </div>
+  </section>
+  <p class="catatan">Hasil berupa perkiraan dan paling baik pada foto dengan pencahayaan dan jarak seperti data latih.</p>
+</div>
+
+<!-- ===== Kamera ===== -->
+<div class="halaman" id="h-kamera" hidden>
+  <div class="hero">
+    <h1>Arahkan kamera ke sepatu.</h1>
+    <p>Kamera dianalisis terus-menerus. Tulisan rapi atau berantakan muncul langsung di atas gambar dan berubah mengikuti sepatu yang terlihat.</p>
+  </div>
+  <div class="isi">
+    <section>
+      <div class="kamera" id="k-kotak">
+        <video id="k-video" autoplay playsinline muted></video>
+        <div class="k-kosong" id="k-kosong">Kamera belum aktif. Tekan tombol Mulai kamera.</div>
+        <div class="k-lencana" id="k-lencana" hidden><b id="k-teks">-</b><span id="k-yak"></span></div>
+      </div>
+      <canvas id="k-kanvas" hidden></canvas>
+      <div class="kontrol"><button class="btn" id="k-tombol" type="button">Mulai kamera</button><span class="info" id="k-info"></span></div>
+      <div class="galat" id="k-galat" role="alert"></div>
+      <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
+    </section>
+    <section class="kaca hasil" aria-live="polite">
+      <div class="info">Hasil dirata-ratakan dari beberapa frame terakhir agar tulisan tidak berkedip.</div>
+      <div class="baris" style="margin-top:14px">
+        <div class="gauge">
+          <svg viewBox="0 0 176 176" aria-hidden="true"><circle class="trek" cx="88" cy="88" r="76"/><circle class="isi-g" id="k-cincin" cx="88" cy="88" r="76"/></svg>
+          <div class="tengah"><b id="k-persen">-</b><span>keyakinan</span></div>
+        </div>
+        <div style="flex:1;min-width:150px">
+          <div class="info">Sepatu di depan kamera</div>
+          <div class="vonis" id="k-vonis" style="color:var(--redup)">Belum ada</div>
+        </div>
+      </div>
+      <div class="meter" aria-hidden="true"><div class="b" id="k-mb" style="width:50%"></div><div class="r" id="k-mr" style="width:50%"></div></div>
+      <div class="skala">
+        <span><i style="background:var(--berantakan)"></i>Berantakan <b id="k-tb">-</b></span>
+        <span><i style="background:var(--rapi)"></i>Rapi <b id="k-tr">-</b></span>
+      </div>
+      <p class="catatan">Kamera hanya dibuka setelah Anda menekan tombol dan izin diberikan. Frame dikirim ke server lokal untuk dianalisis dan tidak disimpan.</p>
+    </section>
+  </div>
+</div>
+
+<!-- ===== Tentang model ===== -->
+<div class="halaman baca" id="h-model" hidden>
+  <div class="hero"><h1>Tentang model</h1><p>Bagaimana foto sepatu diubah menjadi angka, lalu dinilai oleh model.</p></div>
+  <div class="angka">
+    <div class="kaca"><b>{{ "%.1f"|format(hasil.akurasi)|replace(".", ",") }}%</b><span>akurasi cross-validation</span></div>
+    {% if hasil.yolo %}<div class="kaca"><b>YOLO</b><span>membaca foto utuh</span></div>{% else %}<div class="kaca"><b>{{ hasil.jumlah_fitur }}</b><span>fitur warna dan tekstur</span></div>{% endif %}
+    <div class="kaca"><b>{{ hasil.percobaan }}</b><span>percobaan model dibandingkan</span></div>
+  </div>
+  <div class="kisi">
+  <div class="kaca bagian penuh">
+    <h2>Alur prediksi</h2>
+    <div class="alir">
+      <div><b>Foto</b>diperkecil, maks. 512 px</div><em>&rsaquo;</em>
+      {% if hasil.yolo %}<div><b>Piksel foto</b>{{ 224 }} px, dibaca langsung</div><em>&rsaquo;</em>{% else %}<div><b>{{ hasil.jumlah_fitur }} fitur</b>warna RGB dan GLCM</div><em>&rsaquo;</em>
+      <div><b>Normalisasi</b>StandardScaler</div><em>&rsaquo;</em>{% endif %}
+      <div class="puncak"><b>{{ hasil.algoritma_pendek }}</b>model terbaik</div><em>&rsaquo;</em>
+      <div><b>Peluang</b>rapi atau berantakan</div>
+    </div>
+  </div>
+  <div class="kaca bagian penuh">
+    <h2>Dari data sampai prediksi</h2>
+    <p>Tujuh tahap yang dilalui sistem ini. Tahap 1 sampai 6 dikerjakan sekali oleh <code>latih.py</code>; tahap 7 terjadi setiap kali Anda mengunggah foto.</p>
+    <ol class="alur">
+      <li><b>Mengumpulkan data.</b> {{ data.foto }} foto sepatu dari {{ data.peserta }} peserta{% for k, v in data.per_kelas.items() %}, {{ v }} foto {{ k }}{% endfor %}. Label diambil dari nama folder.</li>
+      <li><b>Menyamakan foto.</b> Rotasi EXIF dikoreksi, foto transparan diberi latar putih, lalu diperkecil hingga sisi terpanjang 512 piksel.</li>
+      <li><b>Mengubah foto menjadi angka.</b> Setiap foto menjadi 14 angka: 9 statistik warna dan 5 ukuran tekstur. Hasilnya disimpan sebagai satu baris dataset.</li>
+      <li><b>Membandingkan model.</b> {{ hasil.jumlah_algoritma }} algoritma diuji pada {{ hasil.jumlah_kombinasi }} kombinasi fitur, total {{ hasil.percobaan }} percobaan, dengan GridSearch untuk mencari parameter.</li>
+      <li><b>Menguji secara adil.</b> Cross-validation bersarang dengan pembagian per kelompok, sehingga foto satu peserta tidak muncul di data latih dan uji sekaligus.</li>
+      <li><b>Melatih model akhir.</b> {{ hasil.algoritma }}{% if hasil.yolo %} (foto utuh){% else %} dengan {{ hasil.jumlah_fitur }} fitur{% endif %}{% if hasil.parameter %}, {{ hasil.parameter|join(", ") }}{% endif %}, dilatih pada seluruh foto lalu disimpan.</li>
+      <li><b>Menebak foto baru.</b> Foto Anda melewati tahap 2 dan 3, diskalakan, lalu {{ hasil.algoritma }} menghitung peluang rapi dan berantakan. Label dengan peluang tertinggi ditampilkan.</li>
+    </ol>
+  </div>
+  <div class="kaca bagian penuh">
+    <h2>14 fitur yang dibaca</h2>
+    <p>Model tidak melihat sepatu; ia hanya membaca 14 angka ini. Dua kolom terakhir adalah rata-rata tiap fitur pada data latih, supaya terlihat seberapa berbeda kedua kelas.</p>
+    <div class="gulir"><table class="tabel"><thead><tr><th>Fitur</th><th>Yang diukur</th><th class="n">Rata-rata berantakan</th><th class="n">Rata-rata rapi</th></tr></thead><tbody>{% for grup in fitur_info %}<tr class="grup"><td colspan="4">{{ grup.grup }}</td></tr>{% for f in grup.baris %}<tr><td>{{ f.nama }}</td><td>{{ f.ket }}</td><td class="n">{{ f.b }}</td><td class="n">{{ f.r }}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+    <p class="info" style="margin-top:12px">Selisih rata-rata antar kelas kecil. Satu fitur saja tidak cukup membedakan rapi dan berantakan; model baru bekerja cukup baik bila membaca semua 14 fitur sekaligus. GLCM dihitung dengan 32 level abu-abu, jarak 1 piksel, dan rata-rata arah 0, 45, 90, dan 135 derajat.</p>
+  </div>
+  <div class="kaca bagian">
+    <h2>Model yang dipakai</h2>
+    <p>{{ hasil.keterangan }}{% if hasil.parameter %}, dengan parameter {% for p in hasil.parameter %}<b>{{ p }}</b>{{ ", " if not loop.last }}{% endfor %}{% endif %}. Model ini dipilih dari {{ hasil.jumlah_algoritma }} algoritma ({{ hasil.daftar_algoritma }}) yang masing-masing diuji pada {{ hasil.jumlah_kombinasi }} kombinasi fitur, dengan GridSearch untuk mencari parameter.</p>
+    <p style="margin-top:14px"><span class="tag">{{ hasil.algoritma_pendek }}</span>{% for p in hasil.parameter %}<span class="tag">{{ p }}</span>{% endfor %}<span class="tag">peluang aktif</span></p>
+  </div>
+  <div class="kaca bagian">
+    <h2>Kinerja</h2>
+    <p>Cross-validation bersarang {{ hasil.lipatan_luar }} lipatan dengan {{ hasil.ulang }} pengulangan. Foto dari peserta yang sama tidak dipisah antara data latih dan uji, sehingga angkanya mendekati kinerja pada foto dari orang atau lokasi baru.</p>
+    <div class="batang"><span>Berantakan</span><div class="jalur"><i data-w="{{ hasil.berantakan }}" style="background:var(--berantakan)"></i></div><b>{{ "%.1f"|format(hasil.berantakan)|replace(".", ",") }}%</b></div>
+    <div class="batang"><span>Rapi</span><div class="jalur"><i data-w="{{ hasil.rapi }}" style="background:var(--rapi)"></i></div><b>{{ "%.1f"|format(hasil.rapi)|replace(".", ",") }}%</b></div>
+    <p class="info">Persentase menunjukkan foto tiap kelas yang terdeteksi benar. Model terbaik dipilih dari {{ hasil.percobaan }} percobaan, sehingga angka ini bisa sedikit lebih optimistis daripada kenyataan.</p>
+  </div>
+  <div class="kaca bagian penuh">
+    <h2>{{ hasil.percobaan }} percobaan yang dibandingkan</h2>
+    <p>Setiap sel adalah akurasi satu pasangan (kombinasi fitur, algoritma). Untuk dua kelas seimbang, menebak acak menghasilkan sekitar 50%. Semakin terang warna sel, semakin tinggi akurasinya; sel berbingkai hijau adalah model yang dipakai.</p>
+    <div class="gulir"><table class="tabel mat"><thead><tr><th>Kombinasi fitur</th>{% for h in hasil.headers %}<th class="n">{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for nama, baris in matriks %}<tr><td>{{ nama }}</td>{% for c in baris %}<td class="n{{ ' terbaik' if c.terbaik }}" style="background:rgba(108,124,255,{{ c.alpha }})">{{ c.teks }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody></table></div>
+    <p class="info" style="margin-top:12px">{{ hasil.catatan_matriks }}</p>
+  </div>
+  <div class="kaca bagian penuh">
+    <h2>Cara akurasi diukur</h2>
+    <div class="dua">
+      <ul class="poin">
+        <li><b>Tanpa kebocoran peserta.</b> {{ data.peserta }} peserta digabung menjadi {{ data.kelompok }} kelompok (peserta yang berbagi foto identik disatukan). Satu kelompok selalu berada di sisi yang sama: seluruhnya data latih atau seluruhnya data uji.</li>
+        <li><b>{{ hasil.lipatan_luar }} lipatan.</b> Data dibagi {{ hasil.lipatan_luar }}. Tiap putaran, {{ hasil.lipatan_luar - 1 }} bagian (sekitar {{ data.latih }} foto) melatih model dan 1 bagian (sekitar {{ data.uji }} foto) menguji.</li>
+        <li><b>Parameter dicari di dalam data latih.</b> GridSearch dengan {{ hasil.lipatan_dalam }} lipatan hanya memakai data latih, jadi data uji belum pernah dilihat.</li>
+        <li><b>Diulang {{ hasil.ulang }} kali</b> dengan pembagian acak berbeda, lalu akurasinya dirata-ratakan menjadi {{ "%.1f"|format(hasil.akurasi)|replace(".", ",") }}%.</li>
+      </ul>
+      <div>
+        <div class="lipat" role="img" aria-label="Ilustrasi lima lipatan: tiap putaran satu bagian menjadi data uji">
+          {% for r in range(5) %}<span>Putaran {{ r + 1 }}</span>{% for c in range(5) %}<i class="{{ 'uji' if r == c }}"></i>{% endfor %}{% endfor %}
+        </div>
+        <div class="legenda"><span><i></i>data latih</span><span><i class="uji"></i>data uji</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="kaca bagian">
+    <h2>Rincian tebakan</h2>
+    <p>Rata-rata hasil uji pada {{ data.foto }} foto, dirata-ratakan dari {{ hasil.ulang }} pengulangan dan dibulatkan.</p>
+    <div class="cm" role="table" aria-label="Confusion matrix">
+      <span></span><span class="h">Ditebak berantakan</span><span class="h">Ditebak rapi</span>
+      <span class="b">Aslinya berantakan</span><div class="s ok">{{ cm.bb }}<small>benar</small></div><div class="s no">{{ cm.br }}<small>salah</small></div>
+      <span class="b">Aslinya rapi</span><div class="s no">{{ cm.rb }}<small>salah</small></div><div class="s ok">{{ cm.rr }}<small>benar</small></div>
+    </div>
+    <p class="info" style="margin-top:12px">{{ hasil.banding }}</p>
+  </div>
+  <div class="kaca bagian">
+    <h2>Cara membaca hasil</h2>
+    <ul class="poin">
+      <li><b>Keyakinan</b> adalah peluang menurut model, bukan jaminan. Keyakinan 85% tetap bisa keliru.</li>
+      <li><b>Akurasi {{ hasil.akurasi_bulat }}%</b> berarti sekitar {{ hasil.akurasi_bulat }} dari 100 tebakan benar pada foto dari peserta yang belum dikenal.</li>
+      <li><b>Pembanding:</b> menebak acak benar sekitar 50%.</li>
+      <li><b>Hasil terbaik</b> muncul bila latar, cahaya, dan jarak foto mirip data latih.</li>
+    </ul>
+  </div>
+  <div class="kaca bagian penuh peringatan">
+    <h2>Keterbatasan</h2>
+    <p>Model hanya membaca statistik warna dan tekstur, bukan bentuk atau posisi sepatu. Hasilnya adalah perkiraan, bukan kepastian, dan dapat berubah bila latar, pencahayaan, atau jarak pengambilan foto berbeda dari data latih. Untuk memperbaiki, tambah jumlah foto, seragamkan cara memotret, atau tambah fitur bentuk dan tepi.</p>
+  </div>
+  </div>
+</div>
+
+<!-- ===== Tentang project ===== -->
+<div class="halaman baca" id="h-project" hidden>
+  <div class="hero"><h1>Tentang project</h1><p>Dari ekstraksi fitur citra sampai sistem web yang bisa dicoba langsung.</p></div>
+  <div class="kisi">
+  <div class="kaca bagian">
+    <h2>Tujuan</h2>
+    <p>Mengklasifikasikan foto sepatu menjadi <b>rapi</b> atau <b>berantakan</b> berdasarkan fitur warna dan tekstur citra. Alurnya meliputi ekstraksi fitur (mean, std, skewness, dan GLCM), pembentukan dataset CSV, perbandingan beberapa algoritma klasifikasi, lalu pembuatan sistem web untuk mencoba model.</p>
+  </div>
+  <div class="kaca bagian">
+    <h2>Data</h2>
+    <p><b>{{ data.foto }} foto</b> dari <b>{{ data.peserta }} peserta</b>{% for k, v in data.per_kelas.items() %}, {{ v }} foto {{ k }}{% endfor %}. Foto diperkecil hingga sisi terpanjang 512 piksel sebelum fitur dihitung, dan perlakuan yang sama diterapkan pada foto yang Anda unggah.</p>
+  </div>
+  <div class="kaca bagian penuh">
+    <h2>Alur pengerjaan</h2>
+    <ol class="alur">
+      <li>Membaca foto dari folder berantakan dan rapi; nama folder menjadi label.</li>
+      <li>Menghitung mean, std, dan skewness pada channel R, G, dan B.</li>
+      <li>Mengubah foto menjadi greyscale, lalu menghitung GLCM.</li>
+      <li>Mengambil lima fitur tekstur: energi, entropi, kontras, korelasi, dan homogenitas.</li>
+      <li>Menyimpan 14 fitur dan label ke CSV.</li>
+      <li>Membandingkan {{ hasil.jumlah_algoritma }} algoritma pada {{ hasil.jumlah_kombinasi }} kombinasi fitur, lalu menampilkan matriks akurasi dan confusion matrix.</li>
+      <li>Melatih model terbaik pada seluruh data dan menjalankannya dalam sistem web ini.</li>
+    </ol>
+  </div>
+  <div class="kaca bagian penuh teknik">
+    <h2>Teknologi</h2>
+    <span class="tag">Python</span><span class="tag">Flask</span><span class="tag">scikit-learn</span><span class="tag">scikit-image</span><span class="tag">SciPy</span><span class="tag">pandas</span><span class="tag">Pillow</span>
+  </div>
+  {% if tim.anggota %}
+  <div class="kaca bagian penuh">
+    <h2>{{ tim.kelompok or "Anggota kelompok" }}</h2>
+    <div class="tim">
+      {% for a in tim.anggota %}
+      <div class="orang"><div class="avatar">{{ a.nama.split()[:2]|map('first')|join|upper }}</div><b>{{ a.nama }}</b><span>{{ a.nim }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  </div>
+</div>
+
+<div class="kaki"><span>Cek Kerapian Sepatu</span><span>{{ tim.kelompok }}</span></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const WARNA={berantakan:'#fb7185',rapi:'#34d399'};
+const KAM={aliran:null,jalan:false,id:0,riwayat:[],sebelumnya:null,JENDELA:5,JEDA:120};
+
+/* ---------- tab ---------- */
+function buka(h){
+  if(h!=='kamera'&&KAM.jalan) kamHenti();
+  document.querySelectorAll('.tab button').forEach(b=>b.setAttribute('aria-selected',b.dataset.h===h));
+  document.querySelectorAll('.halaman').forEach(p=>p.hidden=p.id!=='h-'+h);
+  history.replaceState(null,'','#'+h);
+  if(h==='model') setTimeout(()=>document.querySelectorAll('.jalur i').forEach(i=>i.style.width=i.dataset.w+'%'),80);
+  else document.querySelectorAll('.jalur i').forEach(i=>i.style.width='0');
+}
+document.querySelectorAll('.tab button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
+const awal=location.hash.slice(1); if(['tes','kamera','model','project'].includes(awal)) buka(awal);
+
+
+/* ---------- analisis visual: histogram dan GLCM ---------- */
+function peta(t){ /* skala warna magma */
+  const s=[[0,0,4],[40,11,84],[101,21,110],[159,42,99],[212,72,66],[245,125,21],[250,193,39],[252,255,164]],
+        x=Math.max(0,Math.min(1,t))*(s.length-1), i=Math.min(s.length-2,Math.floor(x)), f=x-i;
+  return s[i].map((c,k)=>Math.round(c+(s[i+1][k]-c)*f));
+}
+function gambarVisual(d){
+  const v=d.visual, box=$('visual'); if(!v) return;
+  const img=$('panggung').querySelector('img'); if(img) $('v-rgb').src=img.src;
+  $('v-abu').src=v.abu;
+  /* histogram per channel */
+  const W=300,H=190,L=42,R=10,T=10,B=28,iw=W-L-R,ih=H-T-B,n=v.hist[0].length,maks=Math.max(1,...v.hist.flat());
+  const col=['#fb7185','#34d399','#60a5fa'], nm=['R','G','B'], mean=[d.fitur.mean_R,d.fitur.mean_G,d.fitur.mean_B];
+  let s='';
+  for(let g=0;g<=4;g++){const y=T+ih*(1-g/4); s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.09)"/><text x="'+(L-6)+'" y="'+(y+3.5)+'" text-anchor="end">'+Math.round(maks*g/4)+'</text>';}
+  for(let g=0;g<=250;g+=50){const x=L+iw*g/256; s+='<text x="'+x+'" y="'+(H-12)+'" text-anchor="middle">'+g+'</text>';}
+  s+='<text x="'+(L+iw/2)+'" y="'+(H-1)+'" text-anchor="middle">nilai piksel</text>';
+  v.hist.forEach((h,c)=>{let p='M'+L+','+(T+ih);
+    h.forEach((val,i)=>{const y=(T+ih*(1-val/maks)).toFixed(1); p+=' L'+(L+iw*i/n).toFixed(1)+','+y+' L'+(L+iw*(i+1)/n).toFixed(1)+','+y;});
+    s+='<path d="'+p+' L'+(W-R)+','+(T+ih)+'" fill="none" stroke="'+col[c]+'" stroke-width="1.4" stroke-linejoin="round" opacity=".95"/>';});
+  $('v-hist').innerHTML=s;
+  $('v-leg').innerHTML=nm.map((k,c)=>'<span><i style="background:'+col[c]+'"></i>'+k+': mean '+Math.round(mean[c])+'</span>').join('');
+  /* GLCM */
+  const g=v.glcm, m=g.length, lo=Math.min(...g.flat()), hi=Math.max(...g.flat()), cv=$('v-glcm'); cv.width=cv.height=m;
+  const ctx=cv.getContext('2d'), im=ctx.createImageData(m,m);
+  for(let i=0;i<m;i++)for(let j=0;j<m;j++){const c=peta((g[i][j]-lo)/(hi-lo||1)), k=(i*m+j)*4; im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=255;}
+  ctx.putImageData(im,0,0);
+  box.hidden=false;
+}
+/* ---------- tes gambar ---------- */
+function reset(){
+  $('visual').hidden=true;
+  $('vonis').textContent='Belum ada'; $('vonis').style.color='var(--redup)'; $('persen').textContent='-';
+  $('cincin').style.strokeDashoffset=477.52; $('cincin').style.stroke='var(--redup)';
+  $('mb').style.width=$('mr').style.width='50%'; $('tb').textContent=$('tr').textContent='-'; $('fitur').innerHTML='';
+  $('keterangan').textContent='Hasil akan tampil di sini setelah foto dipilih.';
+}
+function tampil(d,info){
+  const b=d.peluang.berantakan*100, r=d.peluang.rapi*100, label=r>=b?'rapi':'berantakan', yak=Math.max(r,b), w=WARNA[label];
+  $('vonis').textContent=label.charAt(0).toUpperCase()+label.slice(1); $('vonis').style.color=w;
+  $('persen').textContent=yak.toFixed(0)+'%';
+  $('cincin').style.stroke=w; $('cincin').style.color=w; $('cincin').style.strokeDashoffset=477.52*(1-yak/100);
+  $('mb').style.width=b+'%'; $('mr').style.width=r+'%'; $('tb').textContent=b.toFixed(0)+'%'; $('tr').textContent=r.toFixed(0)+'%';
+  $('keterangan').textContent=info;
+  $('fitur').innerHTML=Object.entries(d.fitur).map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+  document.querySelectorAll('.sudut').forEach(s=>s.style.borderColor=w);
+  if(label==='berantakan') bunyi(0);
+  gambarVisual(d);
+}
+async function pilih(f){
+  if(!f) return; $('galat').textContent='';
+  const url=URL.createObjectURL(f), p=$('panggung');
+  p.style.setProperty('--foto','url("'+url+'")'); p.classList.add('ada','scan');
+  p.querySelector('img')?.remove(); p.querySelector('.kosong')?.remove();
+  const im=document.createElement('img'); im.alt='Foto yang diuji'; im.src=url; p.insertBefore(im,p.querySelector('.pindai'));
+  $('nama').textContent=f.name; $('keterangan').textContent='Menganalisis foto...';
+  try{
+    const fd=new FormData(); fd.append('foto',f,f.name);
+    const mulai=performance.now();
+    const r=await fetch('/api/prediksi',{method:'POST',body:fd}), d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Terjadi kesalahan pada server.');
+    const sisa=1100-(performance.now()-mulai); if(sisa>0) await new Promise(x=>setTimeout(x,sisa));
+    tampil(d,'Hasil untuk '+f.name+' ('+d.waktu_ms+' ms)');
+  }catch(e){$('galat').textContent=e.message; reset();}
+  p.classList.remove('scan');
+}
+$('berkas').onchange=e=>{pilih(e.target.files[0]); e.target.value='';};
+['dragover','dragleave','drop'].forEach(ev=>$('panggung').addEventListener(ev,e=>{
+  e.preventDefault(); $('panggung').classList.toggle('over',ev==='dragover');
+  if(ev==='drop') pilih(e.dataTransfer.files[0]);}));
+document.addEventListener('paste',e=>{const it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/')); if(it){buka('tes'); pilih(it.getAsFile());}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('label[tabindex]')){e.preventDefault(); e.target.click();}});
+
+/* ---------- kamera langsung ---------- */
+function kamGalat(t){ $('k-galat').textContent=t||''; }
+function kamReset(){
+  $('k-vonis').textContent='Belum ada'; $('k-vonis').style.color='var(--redup)'; $('k-persen').textContent='-';
+  $('k-cincin').style.strokeDashoffset=477.52; $('k-cincin').style.stroke='var(--redup)';
+  $('k-mb').style.width=$('k-mr').style.width='50%'; $('k-tb').textContent=$('k-tr').textContent='-';
+}
+function kamTampil(d){
+  KAM.riwayat.push(d.peluang); if(KAM.riwayat.length>KAM.JENDELA) KAM.riwayat.shift();
+  const n=KAM.riwayat.length, b=KAM.riwayat.reduce((a,p)=>a+p.berantakan,0)/n*100, r=100-b;
+  const label=r>=b?'rapi':'berantakan', yak=Math.max(r,b), w=WARNA[label];
+  $('k-teks').textContent=label.toUpperCase(); $('k-yak').textContent=yak.toFixed(0)+'%'; $('k-lencana').style.color=w; $('k-lencana').hidden=false;
+  $('k-kotak').style.borderColor=w;
+  if(label==='berantakan') bunyi(KAM.sebelumnya==='berantakan'?SUARA.JEDA_ULANG:SUARA.JEDA_MIN);
+  KAM.sebelumnya=label;
+  $('k-vonis').textContent=label.charAt(0).toUpperCase()+label.slice(1); $('k-vonis').style.color=w;
+  $('k-persen').textContent=yak.toFixed(0)+'%';
+  $('k-cincin').style.stroke=w; $('k-cincin').style.color=w; $('k-cincin').style.strokeDashoffset=477.52*(1-yak/100);
+  $('k-mb').style.width=b+'%'; $('k-mr').style.width=r+'%'; $('k-tb').textContent=b.toFixed(0)+'%'; $('k-tr').textContent=r.toFixed(0)+'%';
+  $('k-info').textContent='Analisis '+d.waktu_ms+' ms per frame';
+}
+async function kamLoop(id){
+  const v=$('k-video'), c=$('k-kanvas');
+  while(KAM.jalan&&id===KAM.id){
+    if(v.videoWidth>0){
+      const s=Math.min(1,640/v.videoWidth); c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      try{
+        const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
+        if(!KAM.jalan||id!==KAM.id) break;
+        const fd=new FormData(); fd.append('foto',blob,'kamera.jpg'); fd.append('ringan','1');
+        const r=await fetch('/api/prediksi',{method:'POST',body:fd}), d=await r.json();
+        if(!KAM.jalan||id!==KAM.id) break;
+        if(!r.ok) throw new Error(d.error||'Terjadi kesalahan pada server.');
+        kamGalat(''); kamTampil(d);
+      }catch(e){
+        if(!KAM.jalan||id!==KAM.id) break;
+        kamGalat('Gagal menganalisis frame: '+e.message); await new Promise(x=>setTimeout(x,1000));
+      }
+    }
+    await new Promise(x=>setTimeout(x,KAM.JEDA));
+  }
+}
+async function kamMulai(){
+  kamGalat('');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    kamGalat('Kamera tidak tersedia. Buka halaman ini lewat http://127.0.0.1:5000 atau alamat https, dengan browser yang mendukung kamera.'); return; }
+  try{
+    KAM.aliran=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){
+    kamGalat(e.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan akses kamera pada browser, lalu coba lagi.'
+            :e.name==='NotFoundError'?'Kamera tidak ditemukan pada perangkat ini.'
+            :e.name==='NotReadableError'?'Kamera sedang dipakai aplikasi lain.'
+            :'Kamera tidak dapat dibuka ('+e.name+').'); return; }
+  const v=$('k-video'); v.srcObject=KAM.aliran; try{ await v.play(); }catch(e){}
+  $('k-kosong').hidden=true; $('k-tombol').textContent='Hentikan kamera'; $('k-info').textContent='Menganalisis...';
+  KAM.riwayat=[]; KAM.sebelumnya=null; KAM.jalan=true; kamLoop(++KAM.id);
+}
+function kamHenti(){
+  KAM.jalan=false; KAM.id++; KAM.sebelumnya=null; suaraHenti();
+  if(KAM.aliran){ KAM.aliran.getTracks().forEach(t=>t.stop()); KAM.aliran=null; }
+  $('k-video').srcObject=null; $('k-kosong').hidden=false; $('k-lencana').hidden=true;
+  $('k-kotak').style.borderColor=''; $('k-tombol').textContent='Mulai kamera'; $('k-info').textContent=''; kamReset();
+}
+$('k-tombol').onclick=()=>KAM.jalan?kamHenti():kamMulai();
+addEventListener('pagehide',kamHenti);
+
+/* ---------- notifikasi suara ---------- */
+const SUARA={ada:{{ suara_ada|tojson }},aktif:true,audio:null,mulai:-1e9,JEDA_MIN:3000,JEDA_ULANG:8000};
+function suaraInfo(t){ document.querySelectorAll('.suara-info').forEach(i=>i.textContent=t||''); }
+function suaraHenti(){ const a=SUARA.audio; if(a){ a.pause(); try{ a.currentTime=0; }catch(e){} } }
+async function bunyi(jedaMin){                       // jedaMin: jarak minimal (ms) dari awal suara sebelumnya
+  const a=SUARA.audio;
+  if(!SUARA.ada||!SUARA.aktif||!a) return;
+  if((!a.paused&&!a.ended)||performance.now()-SUARA.mulai<jedaMin) return;
+  SUARA.mulai=performance.now();
+  try{ a.currentTime=0; await a.play(); suaraInfo(''); }
+  catch(e){ suaraInfo('Browser menahan suara. Klik di halaman ini lalu coba lagi.'); }
+}
+function suaraInit(){
+  SUARA.audio=$('suara-rapikan');
+  document.querySelectorAll('.suara input').forEach(c=>c.onchange=()=>{
+    SUARA.aktif=c.checked; document.querySelectorAll('.suara input').forEach(x=>x.checked=c.checked); if(!c.checked) suaraHenti(); });
+  if(!SUARA.ada) suaraInfo('File assets/rapikan.mp3 tidak ditemukan, suara tidak aktif.');
+}
+suaraInit();
+</script>
+
+<script>
+/* ---------- efek tampilan: progres scroll, muncul saat digulir, hitung naik, cahaya kursor ---------- */
+(function(){
+  const d=document, root=d.documentElement, kurang=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!kurang) root.classList.add('js');
+  const bar=d.createElement('div'); bar.id='progres'; d.body.appendChild(bar);
+  const atas=d.querySelector('.atas'), naik=d.createElement('button');
+  naik.id='keatas'; naik.setAttribute('aria-label','Kembali ke atas');
+  naik.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  naik.onclick=()=>scrollTo({top:0,behavior:'smooth'}); d.body.appendChild(naik);
+  let tunggu=false;
+  function geser(){
+    const y=scrollY, maks=Math.max(1,root.scrollHeight-innerHeight);
+    root.style.setProperty('--p',Math.min(1,y/maks).toFixed(4));
+    if(!kurang) root.style.setProperty('--sy',y);
+    atas.classList.toggle('kecil',y>30); naik.classList.toggle('tampil',y>600); tunggu=false;
+  }
+  addEventListener('scroll',()=>{if(!tunggu){tunggu=true;requestAnimationFrame(geser)}},{passive:true}); geser();
+
+  /* penanda tab meluncur */
+  const tab=d.querySelector('.tab'), pen=d.createElement('i'); pen.className='geser'; tab.prepend(pen);
+  function taruh(){const b=tab.querySelector('[aria-selected=true]'); if(!b) return;
+    pen.style.width=b.offsetWidth+'px'; pen.style.transform='translateX('+(b.offsetLeft-4)+'px)';}
+  tab.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{taruh(); scrollTo({top:0})}));
+  addEventListener('resize',taruh); taruh(); d.fonts&&d.fonts.ready.then(taruh);
+
+  /* cahaya mengikuti kursor */
+  d.addEventListener('pointermove',e=>{const k=e.target.closest&&e.target.closest('.kaca'); if(!k) return;
+    const r=k.getBoundingClientRect(); k.style.setProperty('--mx',(e.clientX-r.left)+'px'); k.style.setProperty('--my',(e.clientY-r.top)+'px');},{passive:true});
+
+  if(kurang){d.querySelectorAll('.mat,.lipat').forEach(x=>x.classList.add('siap')); return;}
+
+  /* angka menghitung naik */
+  function hitung(node){
+    if(node._jalan) return; node._jalan=true;
+    const m=/^([\d.,]+)(.*)$/.exec(node.nodeValue.trim()); if(!m) return;
+    const des=(m[1].split(',')[1]||'').length, akhir=parseFloat(m[1].replace(',','.')); if(isNaN(akhir)) return;
+    const t0=performance.now(), dur=1200;
+    (function f(t){const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+      node.nodeValue=(akhir*e).toFixed(des).replace('.',',')+m[2]; if(p<1) requestAnimationFrame(f);})(t0);
+  }
+  /* daftar elemen yang muncul saat digulir */
+  const sasaran='.angka>div,.alir>div,.alur>li,.orang,.baca .kisi>.kaca,.hasil,.ringkas>*,.tim>*,.teknik,.kisi>.kaca';
+  d.querySelectorAll(sasaran).forEach(el=>{
+    if(el.closest('#h-tes')&&!el.classList.contains('hasil')) return;
+    const sib=[...el.parentNode.children].filter(x=>x.matches(sasaran)), i=sib.indexOf(el);
+    el.style.setProperty('--i',el.matches('.kisi>.kaca')?(i%2):Math.min(i,6)); el.classList.add('rv');
+  });
+  d.querySelectorAll('.mat td.n').forEach(td=>{const tr=td.parentNode; td.style.setProperty('--d',td.cellIndex+[...tr.parentNode.children].indexOf(tr)*1.2)});
+  d.querySelectorAll('.lipat i').forEach((x,n)=>x.style.setProperty('--d',(n%5)+Math.floor(n/5)));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(!e.isIntersecting) return; const el=e.target; io.unobserve(el); el.classList.add('in');
+    el.querySelectorAll('.angka b,.cm .s').forEach(b=>{const n=b.firstChild; if(n&&n.nodeType===3) hitung(n)});
+    el.addEventListener('transitionend',function ok(ev){if(ev.target!==el||ev.propertyName!=='opacity') return;
+      el.classList.remove('rv','in'); el.style.removeProperty('--i'); el.removeEventListener('transitionend',ok)});
+  }),{threshold:.14,rootMargin:'0px 0px -6% 0px'});
+  d.querySelectorAll('.rv').forEach(el=>io.observe(el));
+  const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('siap'); io2.unobserve(e.target)}}),{threshold:.25});
+  d.querySelectorAll('.mat,.lipat').forEach(el=>io2.observe(el));
+})();
+</script>
+</body>
+</html>

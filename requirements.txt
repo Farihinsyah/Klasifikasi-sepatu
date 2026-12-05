@@ -1,0 +1,9 @@
+flask>=3.0
+numpy
+pandas
+pillow
+scipy
+scikit-image
+scikit-learn
+joblib
+ultralytics

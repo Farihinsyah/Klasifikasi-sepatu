@@ -1,0 +1,358 @@
+{
+ "dibuat": "2026-12-05T14:19:03",
+ "konfigurasi": {
+  "ukuran_maks": 512,
+  "level_glcm": 32,
+  "pembagian": "kelompok",
+  "ulang_cv": 3,
+  "lipatan_luar": 5,
+  "lipatan_dalam": 3,
+  "seed": 42,
+  "ulang_yolo": 1,
+  "epoch_yolo": 30
+ },
+ "data": {
+  "foto": 194,
+  "peserta": 47,
+  "kelompok": 37,
+  "per_kelas": {
+   "berantakan": 97,
+   "rapi": 97
+  }
+ },
+ "algoritma": [
+  "SVM",
+  "MLP",
+  "YOLOv8n-cls"
+ ],
+ "algoritma_tambahan": [],
+ "kombinasi": {
+  "Mean RGB": 3,
+  "Std RGB": 3,
+  "Skewness RGB": 3,
+  "Mean+Std": 6,
+  "Warna (9)": 9,
+  "Tekstur GLCM (5)": 5,
+  "Entropi+Kontras": 2,
+  "Semua (14)": 14,
+  "Gambar utuh (YOLO)": 0
+ },
+ "terbaik": {
+  "algoritma": "YOLOv8n-cls",
+  "kombinasi": "Gambar utuh (YOLO)",
+  "jumlah_fitur": 0,
+  "akurasi": 0.8969072164948454,
+  "std": 0.0,
+  "parameter": {
+   "bobot_awal": "yolov8n-cls.pt",
+   "epoch": 30,
+   "ukuran_gambar": 224,
+   "batch": 16
+  },
+  "recall": {
+   "berantakan": 0.8969072164948454,
+   "rapi": 0.8969072164948454
+  },
+  "cm": [
+   [
+    87.0,
+    10.0
+   ],
+   [
+    10.0,
+    87.0
+   ]
+  ]
+ },
+ "percobaan": [
+  {
+   "kombinasi": "Mean RGB",
+   "algoritma": "SVM",
+   "jumlah_fitur": 3,
+   "akurasi": 0.46391752577319584,
+   "std": 0.0145795212615783,
+   "cm": [
+    [
+     63.666666666666664,
+     33.333333333333336
+    ],
+    [
+     70.66666666666667,
+     26.333333333333332
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Mean RGB",
+   "algoritma": "MLP",
+   "jumlah_fitur": 3,
+   "akurasi": 0.4707903780068728,
+   "std": 0.0064289645820858115,
+   "cm": [
+    [
+     54.666666666666664,
+     42.333333333333336
+    ],
+    [
+     60.333333333333336,
+     36.666666666666664
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Std RGB",
+   "algoritma": "SVM",
+   "jumlah_fitur": 3,
+   "akurasi": 0.4621993127147766,
+   "std": 0.012149601051315259,
+   "cm": [
+    [
+     57.333333333333336,
+     39.666666666666664
+    ],
+    [
+     64.66666666666667,
+     32.333333333333336
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Std RGB",
+   "algoritma": "MLP",
+   "jumlah_fitur": 3,
+   "akurasi": 0.5378006872852233,
+   "std": 0.004859840420526083,
+   "cm": [
+    [
+     61.333333333333336,
+     35.666666666666664
+    ],
+    [
+     54.0,
+     43.0
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Skewness RGB",
+   "algoritma": "SVM",
+   "jumlah_fitur": 3,
+   "akurasi": 0.5532646048109965,
+   "std": 0.04298967698693063,
+   "cm": [
+    [
+     59.666666666666664,
+     37.333333333333336
+    ],
+    [
+     49.333333333333336,
+     47.666666666666664
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Skewness RGB",
+   "algoritma": "MLP",
+   "jumlah_fitur": 3,
+   "akurasi": 0.5360824742268041,
+   "std": 0.007289760630789124,
+   "cm": [
+    [
+     59.666666666666664,
+     37.333333333333336
+    ],
+    [
+     52.666666666666664,
+     44.333333333333336
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Mean+Std",
+   "algoritma": "SVM",
+   "jumlah_fitur": 6,
+   "akurasi": 0.4587628865979381,
+   "std": 0.016834981050056215,
+   "cm": [
+    [
+     57.333333333333336,
+     39.666666666666664
+    ],
+    [
+     65.33333333333333,
+     31.666666666666668
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Mean+Std",
+   "algoritma": "MLP",
+   "jumlah_fitur": 6,
+   "akurasi": 0.570446735395189,
+   "std": 0.009719680841052167,
+   "cm": [
+    [
+     58.666666666666664,
+     38.333333333333336
+    ],
+    [
+     45.0,
+     52.0
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Warna (9)",
+   "algoritma": "SVM",
+   "jumlah_fitur": 9,
+   "akurasi": 0.6030927835051546,
+   "std": 0.011135293296233431,
+   "cm": [
+    [
+     66.0,
+     31.0
+    ],
+    [
+     46.0,
+     51.0
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Warna (9)",
+   "algoritma": "MLP",
+   "jumlah_fitur": 9,
+   "akurasi": 0.6116838487972509,
+   "std": 0.004859840420526135,
+   "cm": [
+    [
+     65.33333333333333,
+     31.666666666666668
+    ],
+    [
+     43.666666666666664,
+     53.333333333333336
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Tekstur GLCM (5)",
+   "algoritma": "SVM",
+   "jumlah_fitur": 5,
+   "akurasi": 0.5257731958762887,
+   "std": 0.01928689374625741,
+   "cm": [
+    [
+     53.333333333333336,
+     43.666666666666664
+    ],
+    [
+     48.333333333333336,
+     48.666666666666664
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Tekstur GLCM (5)",
+   "algoritma": "MLP",
+   "jumlah_fitur": 5,
+   "akurasi": 0.5979381443298969,
+   "std": 0.011135293296233396,
+   "cm": [
+    [
+     62.666666666666664,
+     34.333333333333336
+    ],
+    [
+     43.666666666666664,
+     53.333333333333336
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Entropi+Kontras",
+   "algoritma": "SVM",
+   "jumlah_fitur": 2,
+   "akurasi": 0.5,
+   "std": 0.03857378749251489,
+   "cm": [
+    [
+     43.0,
+     54.0
+    ],
+    [
+     43.0,
+     54.0
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Entropi+Kontras",
+   "algoritma": "MLP",
+   "jumlah_fitur": 2,
+   "akurasi": 0.5240549828178694,
+   "std": 0.004859840420526083,
+   "cm": [
+    [
+     47.0,
+     50.0
+    ],
+    [
+     42.333333333333336,
+     54.666666666666664
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Semua (14)",
+   "algoritma": "SVM",
+   "jumlah_fitur": 14,
+   "akurasi": 0.6804123711340205,
+   "std": 0.01928689374625741,
+   "cm": [
+    [
+     71.33333333333333,
+     25.666666666666668
+    ],
+    [
+     36.333333333333336,
+     60.666666666666664
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Semua (14)",
+   "algoritma": "MLP",
+   "jumlah_fitur": 14,
+   "akurasi": 0.738831615120275,
+   "std": 0.019889754128505525,
+   "cm": [
+    [
+     75.33333333333333,
+     21.666666666666668
+    ],
+    [
+     29.0,
+     68.0
+    ]
+   ]
+  },
+  {
+   "kombinasi": "Gambar utuh (YOLO)",
+   "algoritma": "YOLOv8n-cls",
+   "jumlah_fitur": 0,
+   "akurasi": 0.8969072164948454,
+   "std": 0.0,
+   "cm": [
+    [
+     87.0,
+     10.0
+    ],
+    [
+     10.0,
+     87.0
+    ]
+   ]
+  }
+ ]
+}

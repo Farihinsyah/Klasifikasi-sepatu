@@ -1,0 +1,19 @@
+# Menjalankan image aplikasi (kelompok 6 memakai port 8086).
+#   docker compose up --build        jalankan (build image bila belum ada)
+#   docker compose up -d --build     jalankan di latar belakang
+#   docker compose down              hentikan
+# Buka: http://localhost:8086
+# Catatan: fitur Kamera di browser hanya jalan pada http://localhost atau alamat https.
+services:
+  sepatu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: klasifikasi-sepatu:kelompok6
+    container_name: klasifikasi-sepatu-kelompok6
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8086
