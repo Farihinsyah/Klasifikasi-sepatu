@@ -3,7 +3,9 @@
 Berdiri sendiri: tidak membaca notebook. Seluruh angka pada halaman "Tentang model" dibaca dari keluaran latih.py
 (data/ekstraksi_fitur_sistem.csv, model/model_sistem.joblib, model/hasil_evaluasi.json).
 """
-import base64, io, json, os, threading, time
+import base64, io, json, os, socket, threading, time
+import urllib.request
+from urllib.error import URLError
 import numpy as np
 from pathlib import Path
 import joblib, pandas as pd
@@ -14,6 +16,11 @@ import latih
 app = Flask(__name__, static_folder="assets", static_url_path="/assets")   # folder assets/ dilayani di alamat /assets/...
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024  # maksimal 15 MB
 EKSTENSI = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+ESP32_DEFAULT = "http://192.168.4.1"
+ESP32_UDP_PORT = 4210
+ESP32_UDP_PESAN = b"SHOESENSE_DISCOVER"
+LABEL_PERINGATAN = "berantakan"          # hasil ini -> LED on; selain itu -> LED off
+KUNCI_ESP32 = threading.Lock()           # ESP32 melayani satu permintaan pada satu waktu
 FILE_TIM = Path(__file__).parent / "data" / "tim.json"
 FILE_SUARA = Path(__file__).parent / "assets" / "rapikan.mp3"   # suara pengingat saat sepatu berantakan
 
@@ -151,6 +158,28 @@ def data_visual(im):
             "hist": hist, "glcm": np.round(np.log(g + 1e-6), 2).tolist()}
 
 
+def proses_foto(raw, ringan=False):
+    """Inti prediksi: dipakai oleh unggah manual, kamera browser, dan ESP32-CAM."""
+    t0 = time.perf_counter()
+    try:
+        im = muat_foto(raw)
+        fitur = ekstrak_fitur(im)
+        visual = None if ringan else data_visual(im)
+    except Exception:
+        raise ValueError("Foto tidak dapat dibaca atau rusak.")
+    if YOLO_AKTIF:
+        with KUNCI_YOLO:
+            peluang = latih.prediksi_yolo(MODEL, [im])[0]
+    else:
+        p = MODEL.predict_proba(pd.DataFrame([fitur])[FITUR].values)[0]
+        peluang = {k: float(v) for k, v in zip(MODEL.classes_, p)}
+    label = max(peluang, key=peluang.get)
+    return dict(label=label, keyakinan=peluang[label], peluang=peluang,
+                fitur={k: round(v, 4) for k, v in fitur.items()},
+                visual=visual,
+                waktu_ms=round((time.perf_counter() - t0) * 1000))
+
+
 @app.post("/api/prediksi")
 def prediksi():
     f = request.files.get("foto")
@@ -159,24 +188,102 @@ def prediksi():
     if Path(f.filename).suffix.lower() not in EKSTENSI:
         return jsonify(error="Format tidak didukung. Gunakan JPG, PNG, BMP, atau WEBP."), 400
     ringan = request.form.get("ringan") == "1"      # dikirim oleh halaman Kamera: lewati data visual agar lebih cepat
-    t0 = time.perf_counter()
     try:
-        im = muat_foto(f.read())
-        fitur = ekstrak_fitur(im)
-        visual = None if ringan else data_visual(im)
+        return jsonify(proses_foto(f.read(), ringan))
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+
+
+# ---------------- ESP32-CAM (firmware universal, tidak diubah) ----------------
+def esp_url(u):
+    u = (u or ESP32_DEFAULT).strip().rstrip("/")
+    if not u.startswith(("http://", "https://")):
+        u = "http://" + u
+    return u
+
+
+def esp_get(url, timeout=6):
+    with KUNCI_ESP32:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.read(), r.headers.get_content_type()
+
+
+def esp_status(base, timeout=2):
+    try:
+        raw, _ = esp_get(base + "/status", timeout)
+        return json.loads(raw.decode("utf-8", "ignore"))
     except Exception:
-        return jsonify(error="Foto tidak dapat dibaca atau rusak."), 400
-    if YOLO_AKTIF:
-        with KUNCI_YOLO:
-            peluang = latih.prediksi_yolo(MODEL, [im])[0]
-    else:
-        p = MODEL.predict_proba(pd.DataFrame([fitur])[FITUR].values)[0]
-        peluang = {k: float(v) for k, v in zip(MODEL.classes_, p)}
-    label = max(peluang, key=peluang.get)
-    return jsonify(label=label, keyakinan=peluang[label], peluang=peluang,
-                   fitur={k: round(v, 4) for k, v in fitur.items()},
-                   visual=visual,
-                   waktu_ms=round((time.perf_counter() - t0) * 1000))
+        return None
+
+
+def esp_cari():
+    ketemu = {}
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)       # 1) UDP broadcast port 4210
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    s.settimeout(1.0)
+    try:
+        for tujuan in ("255.255.255.255", "192.168.4.255"):
+            try:
+                s.sendto(ESP32_UDP_PESAN, (tujuan, ESP32_UDP_PORT))
+            except OSError:
+                pass
+        akhir = time.time() + 2.0
+        while time.time() < akhir:
+            try:
+                data, addr = s.recvfrom(2048)
+            except socket.timeout:
+                break
+            try:
+                info = json.loads(data.decode("utf-8", "ignore"))
+            except Exception:
+                info = {}
+            ketemu.setdefault(f"http://{info.get('ip') or addr[0]}", {"sumber": "UDP", "info": info})
+    finally:
+        s.close()
+    for base, nama in ((ESP32_DEFAULT, "AP 192.168.4.1"), ("http://shoesense-cam.local", "mDNS")):   # 2) cek langsung
+        if base not in ketemu:
+            info = esp_status(base)
+            if info is not None:
+                ketemu[base] = {"sumber": nama, "info": info}
+    return [{"url": u, **v} for u, v in ketemu.items()]
+
+
+@app.get("/api/esp32/cari")
+def esp32_cari():
+    return jsonify(ditemukan=esp_cari())
+
+
+@app.get("/api/esp32/status")
+def esp32_status():
+    base = esp_url(request.args.get("url"))
+    info = esp_status(base, 3)
+    if info is None:
+        return jsonify(error=f"ESP32 tidak merespons di {base}."), 502
+    return jsonify(info)
+
+
+@app.post("/api/esp32/prediksi")
+def esp32_prediksi():
+    base = esp_url((request.get_json(silent=True) or {}).get("url"))
+    try:
+        raw, tipe = esp_get(base + "/capture", timeout=8)
+    except (URLError, OSError, ValueError) as e:
+        return jsonify(error=f"Gagal mengambil foto dari {base}/capture ({e})."), 502
+    if tipe != "image/jpeg" or len(raw) < 1000:
+        return jsonify(error="Balasan ESP32 bukan gambar JPEG yang valid."), 502
+    try:
+        hasil = proses_foto(raw, ringan=True)
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    state = "on" if hasil["label"] == LABEL_PERINGATAN else "off"
+    try:
+        esp_get(f"{base}/led?state={state}", timeout=4)
+        led = {"state": state, "ok": True}
+    except Exception as e:
+        led = {"state": state, "ok": False, "error": str(e)}
+    hasil["foto"] = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+    hasil["led"] = led
+    return jsonify(hasil)
 
 
 if __name__ == "__main__":
