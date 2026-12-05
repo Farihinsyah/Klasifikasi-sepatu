@@ -467,6 +467,7 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
   <div class="tab" role="tablist" aria-label="Halaman">
     <button role="tab" data-h="tes" aria-selected="true">Tes gambar</button>
     <button role="tab" data-h="kamera" aria-selected="false">Kamera</button>
+    <button role="tab" data-h="esp32" aria-selected="false">ESP32-CAM</button>
     <button role="tab" data-h="model" aria-selected="false">Tentang model</button>
     <button role="tab" data-h="project" aria-selected="false">Tentang project</button>
   </div>
@@ -563,6 +564,36 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
         <span><i style="background:var(--rapi)"></i>Rapi <b id="k-tr">-</b></span>
       </div>
       <p class="catatan">Kamera hanya dibuka setelah Anda menekan tombol dan izin diberikan. Frame dikirim ke server lokal untuk dianalisis dan tidak disimpan.</p>
+    </section>
+  </div>
+</div>
+
+<!-- ===== ESP32-CAM ===== -->
+<div class="halaman" id="h-esp32" hidden>
+  <div class="hero">
+    <h1>Ambil foto dari ESP32-CAM.</h1>
+    <p>Server menarik JPEG dari ESP32, menampilkannya, lalu menjalankan model. LED di ESP32 menyala bila sepatu berantakan.</p>
+  </div>
+  <div class="isi">
+    <section>
+      <div class="kontrol">
+        <input id="e-url" type="text" value="http://192.168.4.1" spellcheck="false"
+               style="flex:1;min-width:220px;padding:12px 14px;border-radius:12px;border:1px solid var(--garis);background:transparent;color:inherit">
+        <button class="btn" id="e-cari" type="button">Cari Otomatis</button>
+      </div>
+      <div class="kontrol">
+        <button class="btn" id="e-ambil" type="button">Ambil Foto &amp; Prediksi dari ESP32</button>
+        <span class="info" id="e-info"></span>
+      </div>
+      <div class="galat" id="e-galat" role="alert"></div>
+      <img id="e-foto" alt="Foto dari ESP32-CAM" hidden style="width:100%;border-radius:var(--r);margin-top:14px">
+      <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
+    </section>
+    <section class="kaca hasil" aria-live="polite">
+      <div class="info">Hasil klasifikasi</div>
+      <div class="vonis" id="e-vonis" style="color:var(--redup)">Belum ada</div>
+      <div class="info" id="e-yak"></div>
+      <div class="info" id="e-led" style="margin-top:8px"></div>
     </section>
   </div>
 </div>
@@ -727,7 +758,7 @@ function buka(h){
   else document.querySelectorAll('.jalur i').forEach(i=>i.style.width='0');
 }
 document.querySelectorAll('.tab button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
-const awal=location.hash.slice(1); if(['tes','kamera','model','project'].includes(awal)) buka(awal);
+const awal=location.hash.slice(1); if(['tes','kamera','esp32','model','project'].includes(awal)) buka(awal);
 
 
 /* ---------- analisis visual: histogram dan GLCM ---------- */
@@ -869,6 +900,37 @@ function kamHenti(){
 }
 $('k-tombol').onclick=()=>KAM.jalan?kamHenti():kamMulai();
 addEventListener('pagehide',kamHenti);
+
+/* ---------- ESP32-CAM ---------- */
+async function espJson(path,opsi){
+  const r=await fetch(path,opsi), d=await r.json();
+  if(!r.ok) throw new Error(d.error||'Terjadi kesalahan pada server.');
+  return d;
+}
+$('e-cari').onclick=async()=>{
+  $('e-galat').textContent=''; $('e-info').textContent='Mencari ESP32...'; $('e-cari').disabled=true;
+  try{
+    const d=await espJson('/api/esp32/cari');
+    if(!d.ditemukan.length){ $('e-info').textContent=''; $('e-galat').textContent='ESP32 tidak ditemukan. Pastikan laptop terhubung ke Wi-Fi "ShoeSense-CAM" atau satu jaringan dengan ESP32.'; }
+    else { const x=d.ditemukan[0]; $('e-url').value=x.url; $('e-info').textContent='Ditemukan: '+x.url+' ('+x.sumber+')'; }
+  }catch(e){ $('e-info').textContent=''; $('e-galat').textContent=e.message; }
+  $('e-cari').disabled=false;
+};
+$('e-ambil').onclick=async()=>{
+  $('e-galat').textContent=''; $('e-info').textContent='Mengambil foto...'; $('e-ambil').disabled=true;
+  try{
+    const d=await espJson('/api/esp32/prediksi',{method:'POST',headers:{'Content-Type':'application/json'},
+                          body:JSON.stringify({url:$('e-url').value.trim()})});
+    $('e-foto').src=d.foto; $('e-foto').hidden=false;
+    const w=WARNA[d.label];
+    $('e-vonis').textContent=d.label.charAt(0).toUpperCase()+d.label.slice(1); $('e-vonis').style.color=w;
+    $('e-yak').textContent='Keyakinan '+(d.keyakinan*100).toFixed(0)+'% · '+d.waktu_ms+' ms';
+    $('e-led').textContent=d.led.ok?('LED ESP32: '+d.led.state.toUpperCase()):('LED gagal dikirim ('+d.led.error+')');
+    $('e-info').textContent='';
+    if(d.label==='berantakan') bunyi(0);
+  }catch(e){ $('e-info').textContent=''; $('e-galat').textContent=e.message; }
+  $('e-ambil').disabled=false;
+};
 
 /* ---------- notifikasi suara ---------- */
 const SUARA={ada:{{ suara_ada|tojson }},aktif:true,audio:null,mulai:-1e9,JEDA_MIN:3000,JEDA_ULANG:8000};
