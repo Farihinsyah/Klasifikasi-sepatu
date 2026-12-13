@@ -543,6 +543,7 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
       </div>
       <canvas id="k-kanvas" hidden></canvas>
       <div class="kontrol"><button class="btn" id="k-tombol" type="button">Mulai kamera</button><span class="info" id="k-info"></span></div>
+      <div class="kontrol"><label class="suara"><input type="checkbox" id="k-tunggu" checked> Tunggu area kosong (tidak ada orang atau gerakan) sebelum menilai sepatu</label></div>
       <div class="galat" id="k-galat" role="alert"></div>
       <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
     </section>
@@ -585,6 +586,15 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
         <button class="btn" id="e-ambil" type="button">Ambil Foto &amp; Prediksi dari ESP32</button>
         <span class="info" id="e-info"></span>
       </div>
+      <div class="kontrol" style="margin-top:22px">
+        <select id="p-jeda" aria-label="Jeda pantau" style="padding:12px 14px;border-radius:12px;border:1px solid var(--garis);background:transparent;color:inherit">
+          <option value="3">Tiap 3 detik</option><option value="5" selected>Tiap 5 detik</option>
+          <option value="10">Tiap 10 detik</option><option value="30">Tiap 30 detik</option>
+        </select>
+        <button class="btn" id="p-tombol" type="button">Mulai Pantau Otomatis</button>
+        <span class="info" id="p-info"></span>
+      </div>
+      <div class="kontrol"><label class="suara"><input type="checkbox" id="p-kosong" checked> Tunggu area kosong (tidak ada orang atau gerakan) sebelum menilai sepatu</label></div>
       <div class="galat" id="e-galat" role="alert"></div>
       <img id="e-foto" alt="Foto dari ESP32-CAM" hidden style="width:100%;border-radius:var(--r);margin-top:14px">
       <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
@@ -594,6 +604,11 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
       <div class="vonis" id="e-vonis" style="color:var(--redup)">Belum ada</div>
       <div class="info" id="e-yak"></div>
       <div class="info" id="e-led" style="margin-top:8px"></div>
+      <div class="info" style="margin-top:18px">Pantauan otomatis</div>
+      <div class="vonis" id="p-vonis" style="color:var(--redup)">Tidak aktif</div>
+      <div class="info" id="p-area"></div>
+      <div class="info" id="p-ket"></div>
+      <div class="info" id="p-riwayat" style="margin-top:8px"></div>
     </section>
   </div>
 </div>
@@ -746,7 +761,9 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
 <script>
 const $=id=>document.getElementById(id);
 const WARNA={berantakan:'#fb7185',rapi:'#34d399'};
-const KAM={aliran:null,jalan:false,id:0,riwayat:[],sebelumnya:null,JENDELA:5,JEDA:120};
+const KAM={aliran:null,jalan:false,id:0,riwayat:[],sebelumnya:null,JENDELA:5,JEDA:120,sebelum:null,kosong:0,
+  KOSONG_MIN:2,GERAK_PIKSEL:22,GERAK_BATAS:0.015};   // sama dengan pantau otomatis di server
+const KAM_KECIL=document.createElement('canvas'); KAM_KECIL.width=80; KAM_KECIL.height=60;
 
 /* ---------- tab ---------- */
 function buka(h){
@@ -855,6 +872,20 @@ function kamTampil(d){
   $('k-mb').style.width=b+'%'; $('k-mr').style.width=r+'%'; $('k-tb').textContent=b.toFixed(0)+'%'; $('k-tr').textContent=r.toFixed(0)+'%';
   $('k-info').textContent='Analisis '+d.waktu_ms+' ms per frame';
 }
+function kamGerak(c){
+  /* bandingkan gambar kecil (80x60, greyscale) dengan frame sebelumnya; rata-rata kecerahan dikurangi agar perubahan eksposur tidak dianggap gerakan */
+  const x=KAM_KECIL.getContext('2d',{willReadFrequently:true}); x.drawImage(c,0,0,80,60);
+  const p=x.getImageData(0,0,80,60).data, n=4800, g=new Float32Array(n); let m=0;
+  for(let i=0;i<n;i++){ g[i]=0.299*p[4*i]+0.587*p[4*i+1]+0.114*p[4*i+2]; m+=g[i]; }
+  m/=n; for(let i=0;i<n;i++) g[i]-=m;
+  const a=KAM.sebelum; KAM.sebelum=g; if(!a) return false;
+  let b=0; for(let i=0;i<n;i++) if(Math.abs(g[i]-a[i])>KAM.GERAK_PIKSEL) b++;
+  return b/n>KAM.GERAK_BATAS;
+}
+function kamMenunggu(t,orangAktif){
+  KAM.riwayat=[];     /* rata-rata dimulai ulang setelah area kosong */
+  $('k-info').textContent='Area: '+t+(orangAktif===false?' (deteksi orang tidak aktif, hanya gerakan)':'');
+}
 async function kamLoop(id){
   const v=$('k-video'), c=$('k-kanvas');
   while(KAM.jalan&&id===KAM.id){
@@ -862,13 +893,22 @@ async function kamLoop(id){
       const s=Math.min(1,640/v.videoWidth); c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s);
       c.getContext('2d').drawImage(v,0,0,c.width,c.height);
       try{
-        const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
-        if(!KAM.jalan||id!==KAM.id) break;
-        const fd=new FormData(); fd.append('foto',blob,'kamera.jpg'); fd.append('ringan','1');
-        const r=await fetch('/api/prediksi',{method:'POST',body:fd}), d=await r.json();
-        if(!KAM.jalan||id!==KAM.id) break;
-        if(!r.ok) throw new Error(d.error||'Terjadi kesalahan pada server.');
-        kamGalat(''); kamTampil(d);
+        const tunggu=$('k-tunggu').checked;
+        let gerak=false;
+        if(tunggu) gerak=kamGerak(c); else {KAM.sebelum=null; KAM.kosong=0;}
+        if(gerak){ KAM.kosong=0; kamGalat(''); kamMenunggu('ada gerakan, menunggu...'); }
+        else {
+          const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
+          if(!KAM.jalan||id!==KAM.id) break;
+          const fd=new FormData(); fd.append('foto',blob,'kamera.jpg'); fd.append('ringan','1'); if(tunggu) fd.append('cek_orang','1');
+          const r=await fetch('/api/prediksi',{method:'POST',body:fd}), d=await r.json();
+          if(!KAM.jalan||id!==KAM.id) break;
+          if(!r.ok) throw new Error(d.error||'Terjadi kesalahan pada server.');
+          kamGalat('');
+          if(tunggu&&d.ada_orang){ KAM.kosong=0; kamMenunggu('ada orang, menunggu...'); }
+          else if(tunggu&&++KAM.kosong<KAM.KOSONG_MIN){ kamMenunggu('memastikan area kosong...',d.orang_aktif); }
+          else kamTampil(d);
+        }
       }catch(e){
         if(!KAM.jalan||id!==KAM.id) break;
         kamGalat('Gagal menganalisis frame: '+e.message); await new Promise(x=>setTimeout(x,1000));
@@ -890,7 +930,7 @@ async function kamMulai(){
             :'Kamera tidak dapat dibuka ('+e.name+').'); return; }
   const v=$('k-video'); v.srcObject=KAM.aliran; try{ await v.play(); }catch(e){}
   $('k-kosong').hidden=true; $('k-tombol').textContent='Hentikan kamera'; $('k-info').textContent='Menganalisis...';
-  KAM.riwayat=[]; KAM.sebelumnya=null; KAM.jalan=true; kamLoop(++KAM.id);
+  KAM.riwayat=[]; KAM.sebelumnya=null; KAM.sebelum=null; KAM.kosong=0; KAM.jalan=true; kamLoop(++KAM.id);
 }
 function kamHenti(){
   KAM.jalan=false; KAM.id++; KAM.sebelumnya=null; suaraHenti();
@@ -931,6 +971,50 @@ $('e-ambil').onclick=async()=>{
   }catch(e){ $('e-info').textContent=''; $('e-galat').textContent=e.message; }
   $('e-ambil').disabled=false;
 };
+
+/* pantau otomatis: server yang mengambil foto & mengatur LED; halaman ini hanya menampilkan statusnya */
+let pAktif=false, pTimer=null, pAlarm=null, pJumlah=0;
+const P_AREA={ada_orang:'Area: ada orang, menunggu...',ada_gerakan:'Area: ada gerakan, menunggu...',stabilkan:'Area: memastikan kosong...',menilai:'Area: kosong, sepatu dinilai'};
+function pNamaLabel(l){ return l.charAt(0).toUpperCase()+l.slice(1); }
+async function pSinkron(){
+  try{
+    const d=await espJson('/api/esp32/pantau/status');
+    pAktif=d.aktif;
+    $('p-tombol').textContent=d.aktif?'Hentikan Pantau':'Mulai Pantau Otomatis';
+    if(!d.aktif){
+      if(pTimer){ clearInterval(pTimer); pTimer=null; }
+      $('p-vonis').textContent='Tidak aktif'; $('p-vonis').style.color='var(--redup)';
+      $('p-area').textContent=''; $('p-ket').textContent=''; $('p-info').textContent='';
+      return;
+    }
+    $('p-info').textContent='Memantau tiap '+d.jeda+' detik';
+    if(d.status){ $('p-vonis').textContent=pNamaLabel(d.status); $('p-vonis').style.color=WARNA[d.status]; }
+    else { $('p-vonis').textContent=(d.tunggu&&d.kondisi&&d.kondisi!=='menilai')?'Menunggu area kosong...':'Menunggu pembacaan...'; $('p-vonis').style.color='var(--redup)'; }
+    $('p-area').textContent=d.tunggu?((P_AREA[d.kondisi]||'')+(d.catatan?'  ('+d.catatan+')':'')):'Area: tidak diperiksa';
+    $('p-ket').textContent=d.label?('Penilaian terakhir '+d.waktu+': '+d.label+' ('+(d.keyakinan*100).toFixed(0)+'%) · foto ke-'+d.jumlah+(d.led?' · LED '+d.led.toUpperCase():'')):(d.waktu?('Foto ke-'+d.jumlah+' pukul '+d.waktu):'');
+    $('p-riwayat').innerHTML=d.riwayat.map(r=>r.waktu+' — '+r.label).join('<br>');
+    if(d.ada_foto && d.jumlah!==pJumlah){ pJumlah=d.jumlah; $('e-foto').src='/api/esp32/pantau/foto?t='+d.jumlah; $('e-foto').hidden=false; }
+    $('e-galat').textContent=d.galat||'';
+    if(pAlarm!==null && d.alarm>pAlarm) bunyi(0);       // bunyi sekali tiap peralihan ke "berantakan"
+    pAlarm=d.alarm;
+  }catch(e){ $('e-galat').textContent=e.message; }
+}
+function pMulaiPoll(){ if(!pTimer) pTimer=setInterval(pSinkron,2000); }
+$('p-tombol').onclick=async()=>{
+  $('e-galat').textContent=''; $('p-tombol').disabled=true;
+  try{
+    if(pAktif){ await espJson('/api/esp32/pantau/stop',{method:'POST'}); }
+    else{
+      pAlarm=0; pJumlah=0;
+      await espJson('/api/esp32/pantau/mulai',{method:'POST',headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({url:$('e-url').value.trim(),jeda:+$('p-jeda').value,tunggu:$('p-kosong').checked})});
+      pMulaiPoll();
+    }
+    await pSinkron();
+  }catch(e){ $('e-galat').textContent=e.message; }
+  $('p-tombol').disabled=false;
+};
+pSinkron().then(()=>{ if(pAktif) pMulaiPoll(); });     // sinkron jika pantauan sudah berjalan di server
 
 /* ---------- notifikasi suara ---------- */
 const SUARA={ada:{{ suara_ada|tojson }},aktif:true,audio:null,mulai:-1e9,JEDA_MIN:3000,JEDA_ULANG:8000};
