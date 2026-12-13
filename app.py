@@ -9,6 +9,7 @@ from urllib.error import URLError
 import numpy as np
 from pathlib import Path
 import joblib, pandas as pd
+from PIL import Image
 from flask import Flask, render_template, request, jsonify
 from fitur import KELAS, KOLOM_FITUR, muat_foto, ekstrak_fitur, glcm_rata2
 import latih
@@ -158,11 +159,19 @@ def data_visual(im):
             "hist": hist, "glcm": np.round(np.log(g + 1e-6), 2).tolist()}
 
 
-def proses_foto(raw, ringan=False):
-    """Inti prediksi: dipakai oleh unggah manual, kamera browser, dan ESP32-CAM."""
+def proses_foto(raw, ringan=False, cek_orang=False):
+    """Inti prediksi: dipakai oleh unggah manual, kamera browser, dan ESP32-CAM.
+    cek_orang=True (kamera browser, opsi "tunggu area kosong"): bila ada orang, foto tidak diklasifikasi dan
+    hasilnya hanya {"ada_orang": True}."""
     t0 = time.perf_counter()
     try:
         im = muat_foto(raw)
+    except Exception:
+        raise ValueError("Foto tidak dapat dibaca atau rusak.")
+    orang = ada_orang(im) if cek_orang else None
+    if orang:
+        return dict(ada_orang=True, orang_aktif=True, waktu_ms=round((time.perf_counter() - t0) * 1000))
+    try:
         fitur = ekstrak_fitur(im)
         visual = None if ringan else data_visual(im)
     except Exception:
@@ -176,7 +185,7 @@ def proses_foto(raw, ringan=False):
     label = max(peluang, key=peluang.get)
     return dict(label=label, keyakinan=peluang[label], peluang=peluang,
                 fitur={k: round(v, 4) for k, v in fitur.items()},
-                visual=visual,
+                visual=visual, ada_orang=False, orang_aktif=(_ORANG["model"] is not None) if cek_orang else None,
                 waktu_ms=round((time.perf_counter() - t0) * 1000))
 
 
@@ -188,8 +197,9 @@ def prediksi():
     if Path(f.filename).suffix.lower() not in EKSTENSI:
         return jsonify(error="Format tidak didukung. Gunakan JPG, PNG, BMP, atau WEBP."), 400
     ringan = request.form.get("ringan") == "1"      # dikirim oleh halaman Kamera: lewati data visual agar lebih cepat
+    cek_orang = request.form.get("cek_orang") == "1"  # Kamera + "tunggu area kosong": deteksi orang dulu (YOLOv8n)
     try:
-        return jsonify(proses_foto(f.read(), ringan))
+        return jsonify(proses_foto(f.read(), ringan, cek_orang))
     except ValueError as e:
         return jsonify(error=str(e)), 400
 
@@ -284,6 +294,189 @@ def esp32_prediksi():
     hasil["foto"] = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
     hasil["led"] = led
     return jsonify(hasil)
+
+
+# ---------------- Pantau otomatis (kamera dipasang tetap) ----------------
+# Thread di server mengambil foto dari ESP32 tiap beberapa detik, memprediksi, lalu mengatur LED.
+# Berjalan terus walau halaman web ditutup. Status/LED baru berubah setelah KONFIRMASI pembacaan
+# berturut-turut yang sama, supaya satu foto yang meleset tidak langsung membunyikan peringatan.
+# Opsi "tunggu area kosong": sepatu hanya dinilai bila tidak ada orang dan tidak ada gerakan (orang yang
+# sedang melepas atau merapikan sepatu tidak ikut dinilai). Orang dideteksi dengan YOLOv8n (yolov8n.pt di
+# folder proyek, tidak mengunduh sendiri); tanpa file itu, area kosong dinilai dari gerakan saja.
+KONFIRMASI = 2          # pembacaan sepatu berturut-turut yang sama sebelum status/LED berubah
+KOSONG_MIN = 2          # foto berturut-turut tanpa orang dan tanpa gerakan sebelum sepatu mulai dinilai
+GERAK_PIKSEL = 22       # selisih kecerahan (0-255) pada gambar kecil yang dianggap berubah
+GERAK_BATAS = 0.015     # bila lebih dari 1,5% piksel berubah, dianggap ada gerakan
+ORANG_CONF = 0.35       # keyakinan minimum deteksi orang
+FILE_YOLO_ORANG = Path(__file__).parent / "yolov8n.pt"
+_ORANG = {"model": None, "dicoba": False, "catatan": ""}
+
+
+def muat_detektor_orang():
+    """YOLOv8n deteksi objek (dipakai hanya kelas 'person'). Dimuat sekali; None bila yolov8n.pt tidak ada."""
+    if not _ORANG["dicoba"]:
+        _ORANG["dicoba"] = True
+        if not FILE_YOLO_ORANG.exists():
+            _ORANG["catatan"] = "yolov8n.pt tidak ditemukan di folder proyek; area kosong dinilai dari gerakan saja."
+        else:
+            try:
+                from ultralytics import YOLO
+                _ORANG["model"] = YOLO(str(FILE_YOLO_ORANG))
+                _ORANG["catatan"] = "Deteksi orang aktif (YOLOv8n) dan deteksi gerakan."
+            except Exception as e:
+                _ORANG["catatan"] = f"Deteksi orang tidak aktif ({e}); area kosong dinilai dari gerakan saja."
+    return _ORANG["model"]
+
+
+def ada_orang(im):
+    """True/False bila ada orang di foto; None bila detektor tidak tersedia."""
+    m = muat_detektor_orang()
+    if m is None:
+        return None
+    with KUNCI_YOLO:
+        hasil = m.predict(source=im, classes=[0], conf=ORANG_CONF, imgsz=640, verbose=False)
+    return len(hasil[0].boxes) > 0
+
+
+def gambar_kecil(im):
+    return np.asarray(im.convert("L").resize((80, 60), Image.BILINEAR), dtype=np.float32)
+
+
+def ada_gerakan(a, b):
+    """Bandingkan dua gambar kecil. Rata-rata kecerahan dikurangi dulu agar perubahan eksposur otomatis kamera tidak dianggap gerakan."""
+    if a is None:
+        return False
+    d = np.abs((b - b.mean()) - (a - a.mean()))
+    return float((d > GERAK_PIKSEL).mean()) > GERAK_BATAS
+
+
+PANTAU = dict(aktif=False, url=ESP32_DEFAULT, jeda=5, tunggu=True, label=None, keyakinan=0.0, status=None, kondisi=None,
+              catatan="", waktu=None, led=None, galat=None, jumlah=0, gagal=0, alarm=0, riwayat=[], foto=None)
+PANTAU_KUNCI = threading.Lock()
+PANTAU_KENDALI = {"stop": threading.Event(), "utas": None}
+
+
+def pantau_loop(base, jeda, tunggu, stop):
+    calon, berturut, stabil, led_kirim = None, 0, None, None
+    sebelum, kosong = None, 0
+    try:
+        if tunggu:
+            muat_detektor_orang()
+            with PANTAU_KUNCI:
+                PANTAU["catatan"] = _ORANG["catatan"]
+        while not stop.is_set():
+            t0 = time.time()
+            try:
+                raw, tipe = esp_get(base + "/capture", timeout=8)
+                if tipe != "image/jpeg" or len(raw) < 1000:
+                    raise ValueError("balasan bukan gambar JPEG")
+                kondisi = "menilai"
+                if tunggu:
+                    im = muat_foto(raw)
+                    kecil = gambar_kecil(im)
+                    orang = ada_orang(im)
+                    gerak = ada_gerakan(sebelum, kecil)
+                    sebelum = kecil
+                    if orang:
+                        kondisi = "ada_orang"
+                    elif gerak:
+                        kondisi = "ada_gerakan"
+                    kosong = kosong + 1 if kondisi == "menilai" else 0
+                    if kondisi == "menilai" and kosong < KOSONG_MIN:
+                        kondisi = "stabilkan"                    # area sudah kosong, tetapi belum cukup lama
+                if kondisi != "menilai":
+                    calon, berturut = None, 0                   # hitungan konfirmasi dimulai ulang setelah area kosong
+                    with PANTAU_KUNCI:
+                        PANTAU.update(kondisi=kondisi, waktu=time.strftime("%H:%M:%S"), galat=None, gagal=0,
+                                      jumlah=PANTAU["jumlah"] + 1, foto=raw)
+                else:
+                    h = proses_foto(raw, ringan=True)
+                    label = h["label"]
+                    with PANTAU_KUNCI:
+                        PANTAU.update(label=label, keyakinan=h["keyakinan"], kondisi=kondisi, waktu=time.strftime("%H:%M:%S"),
+                                      galat=None, gagal=0, jumlah=PANTAU["jumlah"] + 1, foto=raw)
+                    calon, berturut = (calon, berturut + 1) if label == calon else (label, 1)
+                    if berturut >= KONFIRMASI:
+                        if calon != stabil:
+                            stabil = calon
+                            with PANTAU_KUNCI:
+                                PANTAU["status"] = stabil
+                                if stabil == LABEL_PERINGATAN:
+                                    PANTAU["alarm"] += 1
+                                PANTAU["riwayat"] = ([{"waktu": time.strftime("%H:%M:%S"), "label": stabil}] + PANTAU["riwayat"])[:10]
+                        target = "on" if stabil == LABEL_PERINGATAN else "off"
+                        if target != led_kirim:
+                            try:
+                                esp_get(f"{base}/led?state={target}", timeout=4)
+                                led_kirim = target
+                                with PANTAU_KUNCI:
+                                    PANTAU["led"] = target
+                            except Exception as e:
+                                with PANTAU_KUNCI:
+                                    PANTAU["galat"] = f"LED gagal dikirim ({e}). Dicoba lagi pada pembacaan berikutnya."
+            except Exception as e:
+                with PANTAU_KUNCI:
+                    PANTAU["gagal"] += 1
+                    PANTAU["galat"] = f"Gagal mengambil/memprediksi foto dari {base} ({e})."
+            stop.wait(max(0.5, jeda - (time.time() - t0)))
+    finally:
+        try:
+            esp_get(f"{base}/led?state=off", timeout=3)      # saat berhenti, LED dimatikan
+        except Exception:
+            pass
+        with PANTAU_KUNCI:
+            PANTAU["aktif"] = False
+            PANTAU["led"] = None
+
+
+def pantau_hentikan():
+    PANTAU_KENDALI["stop"].set()
+    u = PANTAU_KENDALI["utas"]
+    if u is not None and u.is_alive():
+        u.join(timeout=12)
+
+
+@app.post("/api/esp32/pantau/mulai")
+def esp32_pantau_mulai():
+    d = request.get_json(silent=True) or {}
+    base = esp_url(d.get("url"))
+    tunggu = bool(d.get("tunggu", True))
+    try:
+        jeda = min(120, max(2, float(d.get("jeda", 5))))
+    except (TypeError, ValueError):
+        jeda = 5.0
+    pantau_hentikan()
+    stop = threading.Event()
+    with PANTAU_KUNCI:
+        PANTAU.update(aktif=True, url=base, jeda=jeda, tunggu=tunggu, label=None, keyakinan=0.0, status=None, kondisi=None,
+                      catatan="", waktu=None, led=None, galat=None, jumlah=0, gagal=0, alarm=0, riwayat=[], foto=None)
+    utas = threading.Thread(target=pantau_loop, args=(base, jeda, tunggu, stop), daemon=True)
+    PANTAU_KENDALI.update(stop=stop, utas=utas)
+    utas.start()
+    return jsonify(ok=True, url=base, jeda=jeda, tunggu=tunggu)
+
+
+@app.post("/api/esp32/pantau/stop")
+def esp32_pantau_stop():
+    pantau_hentikan()
+    return jsonify(ok=True)
+
+
+@app.get("/api/esp32/pantau/status")
+def esp32_pantau_status():
+    with PANTAU_KUNCI:
+        d = {k: v for k, v in PANTAU.items() if k != "foto"}
+        d["ada_foto"] = PANTAU["foto"] is not None
+    return jsonify(d)
+
+
+@app.get("/api/esp32/pantau/foto")
+def esp32_pantau_foto():
+    with PANTAU_KUNCI:
+        raw = PANTAU["foto"]
+    if raw is None:
+        return jsonify(error="Belum ada foto."), 404
+    return app.response_class(raw, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 if __name__ == "__main__":
