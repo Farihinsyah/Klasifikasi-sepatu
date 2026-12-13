@@ -75,6 +75,23 @@ disertakan; buat sendiri. Tidak perlu memulai ulang server, file dibaca saat hal
 - Browser hanya mengizinkan suara setelah Anda berinteraksi dengan halaman (misalnya menekan **Mulai kamera** atau **Pilih foto**).
   Jika suara ditahan, halaman menampilkan keterangan dan suara berbunyi setelah Anda mengklik halaman.
 
+## ESP32-CAM (kamera dipasang tetap)
+Tab **ESP32-CAM** mengambil foto dari ESP32-CAM kelas (firmware universal, **tidak diubah**: `GET /capture`, `/status`, `/led?state=on|off`,
+dan UDP broadcast port 4210). Server Flask yang menarik foto, jadi tidak ada masalah CORS di browser.
+
+- **Cari Otomatis**: UDP broadcast port 4210, lalu mengecek `192.168.4.1` dan `shoesense-cam.local`. Alamat bawaan `http://192.168.4.1`.
+- **Ambil Foto & Prediksi dari ESP32**: satu foto, langsung diprediksi. LED ESP32 menyala bila berantakan, mati bila rapi.
+- **Mulai Pantau Otomatis**: server mengambil foto tiap 3, 5, 10, atau 30 detik, memprediksi, dan mengatur LED. Berjalan terus walau halaman ditutup.
+  Status dan LED baru berubah setelah 2 pembacaan berturut-turut yang sama, dan LED hanya dikirim saat statusnya berubah.
+  Ini serangkaian foto diam, bukan video (ESP32 hanya menyediakan `/capture`).
+- **Tunggu area kosong** (bawaan aktif): sepatu hanya dinilai bila tidak ada orang dan tidak ada gerakan selama 2 foto berturut-turut,
+  sehingga orang yang sedang melepas atau merapikan sepatu tidak ikut dinilai. Orang dideteksi dengan YOLOv8n; letakkan file
+  `yolov8n.pt` (sekitar 6 MB) di folder proyek sejajar dengan `app.py`. Tanpa file itu, area kosong dinilai dari gerakan saja.
+
+Catatan: aplikasi harus dijalankan di laptop yang tersambung ke Wi-Fi `ShoeSense-CAM` (atau satu jaringan dengan ESP32). Server di internet
+tidak dapat menjangkau `192.168.4.1`. Di dalam Docker, UDP broadcast biasanya tidak sampai ke jaringan; isi alamat ESP32 secara manual.
+Jangan buka aplikasi ini ke internet publik, karena server mengambil alamat yang diketik pengguna.
+
 ## Perbedaan keluaran sistem dan notebook
 | | Notebook | Sistem |
 |---|---|---|
@@ -85,8 +102,8 @@ disertakan; buat sendiri. Tidak perlu memulai ulang server, file dibaca saat hal
 ## Struktur
 - `latih.py` pipeline lengkap (pembacaan foto sampai penyimpanan model, termasuk cross-validation dan pelatihan YOLO)
 - `fitur.py` ekstraksi fitur
-- `app.py` server, endpoint `POST /api/prediksi` (dipakai Tes gambar dan Kamera), dan penyaji folder `assets/`
+- `app.py` server, endpoint `POST /api/prediksi` (dipakai Tes gambar dan Kamera), endpoint `/api/esp32/...` (ESP32-CAM dan pantau otomatis), dan penyaji folder `assets/`
 - `assets/rapikan.mp3` suara pengingat saat berantakan (disediakan sendiri)
-- `templates/index.html` antarmuka (Tes gambar, Kamera, Tentang model, Tentang project)
+- `templates/index.html` antarmuka (Tes gambar, Kamera, ESP32-CAM, Tentang model, Tentang project)
 - `data/tim.json` nama kelompok dan anggota
 - `model/` keluaran pelatihan: `model_sistem.joblib`, `hasil_evaluasi.json`, dan `model_yolo.pt` (hanya bila YOLO terbaik)
