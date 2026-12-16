@@ -595,6 +595,7 @@ body.memuat .hero h1,body.memuat .hero p{animation:none;opacity:0}
         <span class="info" id="p-info"></span>
       </div>
       <div class="kontrol"><label class="suara"><input type="checkbox" id="p-kosong" checked> Tunggu area kosong (tidak ada orang atau gerakan) sebelum menilai sepatu</label></div>
+      <div class="info" style="margin-top:6px">Tombol di atas hanya bekerja bila aplikasi dijalankan di laptop yang tersambung ke ESP32. Di situs yang di-deploy, jalankan <b>jembatan.py</b> di laptop dekat ESP32; hasilnya tampil di panel kanan.</div>
       <div class="galat" id="e-galat" role="alert"></div>
       <img id="e-foto" alt="Foto dari ESP32-CAM" hidden style="width:100%;border-radius:var(--r);margin-top:14px">
       <div class="kontrol"><label class="suara"><input type="checkbox" checked> Bunyikan pengingat saat berantakan</label><span class="info suara-info"></span></div>
@@ -980,14 +981,15 @@ async function pSinkron(){
   try{
     const d=await espJson('/api/esp32/pantau/status');
     pAktif=d.aktif;
-    $('p-tombol').textContent=d.aktif?'Hentikan Pantau':'Mulai Pantau Otomatis';
+    const jembatan=d.mode==='jembatan';
+    $('p-tombol').textContent=d.aktif?(jembatan?'Dipantau lewat jembatan':'Hentikan Pantau'):'Mulai Pantau Otomatis';
+    $('p-tombol').disabled=d.aktif&&jembatan;
     if(!d.aktif){
-      if(pTimer){ clearInterval(pTimer); pTimer=null; }
       $('p-vonis').textContent='Tidak aktif'; $('p-vonis').style.color='var(--redup)';
       $('p-area').textContent=''; $('p-ket').textContent=''; $('p-info').textContent='';
       return;
     }
-    $('p-info').textContent='Memantau tiap '+d.jeda+' detik';
+    $('p-info').textContent=jembatan?('Jembatan terhubung, foto tiap '+d.jeda+' detik'):('Memantau tiap '+d.jeda+' detik');
     if(d.status){ $('p-vonis').textContent=pNamaLabel(d.status); $('p-vonis').style.color=WARNA[d.status]; }
     else { $('p-vonis').textContent=(d.tunggu&&d.kondisi&&d.kondisi!=='menilai')?'Menunggu area kosong...':'Menunggu pembacaan...'; $('p-vonis').style.color='var(--redup)'; }
     $('p-area').textContent=d.tunggu?((P_AREA[d.kondisi]||'')+(d.catatan?'  ('+d.catatan+')':'')):'Area: tidak diperiksa';
@@ -1014,7 +1016,7 @@ $('p-tombol').onclick=async()=>{
   }catch(e){ $('e-galat').textContent=e.message; }
   $('p-tombol').disabled=false;
 };
-pSinkron().then(()=>{ if(pAktif) pMulaiPoll(); });     // sinkron jika pantauan sudah berjalan di server
+pMulaiPoll(); pSinkron();     // selalu sinkron dengan server: pantauan bisa berjalan lokal atau lewat jembatan.py
 
 /* ---------- notifikasi suara ---------- */
 const SUARA={ada:{{ suara_ada|tojson }},aktif:true,audio:null,mulai:-1e9,JEDA_MIN:3000,JEDA_ULANG:8000};
