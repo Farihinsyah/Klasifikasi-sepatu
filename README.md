@@ -92,6 +92,26 @@ Catatan: aplikasi harus dijalankan di laptop yang tersambung ke Wi-Fi `ShoeSense
 tidak dapat menjangkau `192.168.4.1`. Di dalam Docker, UDP broadcast biasanya tidak sampai ke jaringan; isi alamat ESP32 secara manual.
 Jangan buka aplikasi ini ke internet publik, karena server mengambil alamat yang diketik pengguna.
 
+### Situs yang di-deploy: jembatan.py
+Server deploy tidak dapat menjangkau ESP32 (alamat `192.168.4.1` hanya terlihat dari Wi-Fi ESP32). Solusinya `jembatan.py`, skrip kecil
+di laptop yang dapat menjangkau **ESP32 dan internet sekaligus**. Skrip mengambil foto dari ESP32, mengirimnya ke server deploy, lalu
+menyalakan atau mematikan LED sesuai jawaban server. Penilaian (model, deteksi orang, konfirmasi) tetap dilakukan server, dan
+hasilnya tampil di tab ESP32-CAM situs yang di-deploy.
+
+1. **Server**: buat file `.env` di samping `docker-compose.yml` berisi `JEMBATAN_TOKEN=<rahasia panjang>` (jangan di-commit; `.env` sudah
+   diabaikan Git), lalu `docker compose up -d --build`. Tanpa token, jembatan nonaktif.
+2. **Laptop dekat ESP32** (hanya butuh Python, tanpa paket tambahan):
+   ```
+   python jembatan.py --server https://domain-anda --token <rahasia yang sama>
+   ```
+   Opsi: `--esp` alamat ESP32 (bawaan `http://192.168.4.1`), `--jeda` detik antarfoto (bawaan 5), `--tanpa-tunggu` untuk menonaktifkan
+   tunggu area kosong. Token boleh juga lewat variabel lingkungan `JEMBATAN_TOKEN`.
+3. Laptop itu harus menjangkau ESP32 **dan** internet: pindahkan ESP32 ke Wi-Fi kelas (panduan kelas bagian 5) lalu pakai
+   `--esp http://shoesense-cam.local` atau IP-nya, atau sambungkan laptop ke `ShoeSense-CAM` sambil memakai internet dari kabel LAN atau tethering.
+4. Gunakan alamat `https` agar token tidak terkirim polos.
+
+Server menolak alamat ESP32 yang bukan jaringan lokal (`192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`, atau `*.local`).
+
 ## Perbedaan keluaran sistem dan notebook
 | | Notebook | Sistem |
 |---|---|---|
@@ -104,6 +124,7 @@ Jangan buka aplikasi ini ke internet publik, karena server mengambil alamat yang
 - `fitur.py` ekstraksi fitur
 - `app.py` server, endpoint `POST /api/prediksi` (dipakai Tes gambar dan Kamera), endpoint `/api/esp32/...` (ESP32-CAM dan pantau otomatis), dan penyaji folder `assets/`
 - `assets/rapikan.mp3` suara pengingat saat berantakan (disediakan sendiri)
+- `jembatan.py` pengirim foto ESP32 ke server deploy (dijalankan di laptop dekat ESP32)
 - `templates/index.html` antarmuka (Tes gambar, Kamera, ESP32-CAM, Tentang model, Tentang project)
 - `data/tim.json` nama kelompok dan anggota
 - `model/` keluaran pelatihan: `model_sistem.joblib`, `hasil_evaluasi.json`, dan `model_yolo.pt` (hanya bila YOLO terbaik)
