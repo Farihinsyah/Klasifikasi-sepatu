@@ -4,6 +4,7 @@
 #   docker compose down              hentikan
 # Buka: http://localhost:8086
 # Catatan: fitur Kamera di browser hanya jalan pada http://localhost atau alamat https.
+# Jembatan ESP32-CAM (jembatan.py): buat file .env berisi satu baris  JEMBATAN_TOKEN=<rahasia panjang>  lalu jalankan ulang compose.
 services:
   sepatu:
     build:
@@ -17,3 +18,4 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=8086
+      - JEMBATAN_TOKEN=${JEMBATAN_TOKEN:-}     # rahasia untuk jembatan.py; isi lewat file .env di samping docker-compose.yml
